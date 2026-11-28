@@ -18,6 +18,7 @@ from ..store import Store
 from ..store.errors import StoreError
 from .errors import RemoteError
 from .server import check_bind, serve_worker_api
+from .snapshots import default_snapshot_dir
 
 
 def default_db_path() -> Path:
@@ -125,7 +126,7 @@ def _cmd_status(args: argparse.Namespace) -> int:
 
 def _cmd_serve(args: argparse.Namespace) -> int:
     db = Path(args.db).expanduser().resolve() if args.db else default_db_path()
-    snapshots = Path(args.snapshots).expanduser().resolve() if args.snapshots else db.parent / "snapshots"
+    snapshots = Path(args.snapshots).expanduser().resolve() if args.snapshots else default_snapshot_dir(db)
     try:
         check_bind(args.host, certfile=args.certfile, keyfile=args.keyfile, insecure_lan=args.insecure_lan)
     except ValueError as exc:
@@ -194,7 +195,8 @@ def remote_cli(argv: list[str] | None = None) -> int:
     serve.add_argument("--db", default=None)
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
-    serve.add_argument("--snapshots", default=None, help="snapshot directory (default: <db dir>/snapshots)")
+    serve.add_argument("--snapshots", default=None, help="snapshot directory (default: <db dir>/snapshots, where the runner writes them; "
+                       "override only if the runner's store is not this --db)")
     serve.add_argument("--lease", type=float, default=60.0)
     serve.add_argument("--certfile", default=None)
     serve.add_argument("--keyfile", default=None)

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Remote snapshot location
+
+- **Workers could not download snapshots**: build handlers wrote each snapshot to `<workspace>/.nai/snapshots` (for example `outputs/<slug>/.nai/snapshots`), while `nai remote serve` served `<db dir>/snapshots`, so every claimed task's `GET /worker/v1/snapshot/<sha>` returned 404. The remote tests passed one directory to both sides, which hid it. Both now use `nai.remote.snapshots.default_snapshot_dir(db_path)`, i.e. `<db dir>/snapshots` (`.nai/snapshots`); `nai remote serve --snapshots` is only needed when the server's `--db` is not the runner's store.
+- Because that directory is shared by every project, pruning now also keeps any archive referenced by a `queued` or `claimed` remote task (`prune_snapshots(protect=...)` accepts several shas), so a project with a small `keep_snapshots` cannot delete another project's pending snapshot. `snapshot_tree` also excludes its own output directory when it lies inside the archived tree.
+- Old archives under `<workspace>/.nai/snapshots` are no longer used and can be deleted.
+
 ### Service supervisor reliability
 
 - **Crash restarts no longer stall the supervisor**: the watch loop used `time.sleep()` for the restart backoff, so while one child waited (up to 10s) the other children went unwatched. Restarts are now scheduled (`next_restart_at`, reported as `state: restarting`).

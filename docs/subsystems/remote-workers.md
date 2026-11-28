@@ -75,8 +75,14 @@ A snapshot is a `tar.gz` of the project tree minus the adapter's
 `snapshot_ignore` patterns (`.nai`, `.git`, `.venv`, `__pycache__`, `*.pyc`, …).
 Identical trees produce byte-identical archives — sorted entries, `mtime=0`,
 `uid/gid=0`, normalised modes — so the sha256 of the archive is a content
-address. Archives live in `<workspace>/.nai/snapshots` and the last
-`keep_snapshots` (default 5) are retained.
+address. Archives live next to the store in `<db dir>/snapshots` (for example
+`.nai/snapshots`): the runner writes them there and `nai remote serve` serves
+them from there, both derived from the shared database path
+(`nai.remote.snapshots.default_snapshot_dir`). Pass `nai remote serve
+--snapshots` only if the server's `--db` is not the runner's store. The
+directory is shared by every project, so pruning keeps the newest
+`keep_snapshots` (default 5) plus any archive that a queued or claimed task
+still references.
 
 Extraction refuses absolute paths, `..` segments, symbolic and hard links,
 devices and FIFOs, and enforces member/byte limits, so a hostile archive is a

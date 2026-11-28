@@ -29,6 +29,15 @@ _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA_RE = _SHA_RE
 
 
+def default_snapshot_dir(db_path: str | Path) -> Path:
+    """Where the orchestrator writes snapshots and the worker API serves them: ``<db dir>/snapshots``.
+
+    The runner (which writes) and ``nai remote serve`` (which serves) must agree on
+    this directory, so both derive it from the store path they share.
+    """
+    return Path(db_path).expanduser().resolve().parent / "snapshots"
+
+
 @dataclass(frozen=True)
 class Snapshot:
     """A content-addressed project archive."""
@@ -84,18 +93,24 @@ def snapshot_tree(
     *,
     dest_dir: str | Path | None = None,
     keep: int = 5,
+    protect: Iterable[str] = (),
 ) -> Snapshot:
     """Archive *root* deterministically and return its content address.
 
     *dest_dir* defaults to ``<root>/.nai/snapshots`` (which is itself ignored,
-    so snapshots never nest).  Older archives beyond *keep* are pruned.
+    so snapshots never nest).  Older archives beyond *keep* are pruned, except
+    the new one and any sha in *protect* (archives that queued tasks still need).
     """
     root = Path(root).resolve()
     if not root.is_dir():
         raise SnapshotError(f"project root is not a directory: {root}")
     patterns = tuple(str(p) for p in ignore if str(p).strip())
-    files = _iter_files(root, patterns)
     out_dir = Path(dest_dir).resolve() if dest_dir else (root / ".nai" / "snapshots")
+    try:  # never archive the archive directory itself, wherever it is configured
+        patterns += (out_dir.relative_to(root).as_posix(),)
+    except ValueError:
+        pass
+    files = _iter_files(root, patterns)
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp = out_dir / f".{os.getpid()}.{os.urandom(6).hex()}.tmp"
     try:
@@ -121,12 +136,16 @@ def snapshot_tree(
     except Exception:
         tmp.unlink(missing_ok=True)
         raise
-    prune_snapshots(out_dir, keep=keep, protect=sha)
+    prune_snapshots(out_dir, keep=keep, protect=(sha, *protect))
     return Snapshot(sha=sha, path=target, files=len(files))
 
 
-def prune_snapshots(dest_dir: str | Path, *, keep: int = 5, protect: str | None = None) -> list[Path]:
-    """Keep the newest *keep* archives (never the one just written)."""
+def prune_snapshots(
+    dest_dir: str | Path, *, keep: int = 5, protect: str | Iterable[str] | None = None
+) -> list[Path]:
+    """Keep the newest *keep* archives; never remove a protected sha (the one just written, or one
+    a queued task still references; the directory is shared by every project on the store)."""
+    protected = {protect} if isinstance(protect, str) else set(protect or ())
     out_dir = Path(dest_dir)
     archives = sorted(
         (p for p in out_dir.glob("*.tar.gz") if p.is_file()),
@@ -135,7 +154,7 @@ def prune_snapshots(dest_dir: str | Path, *, keep: int = 5, protect: str | None 
     )
     removed: list[Path] = []
     for path in archives[max(1, int(keep)):]:
-        if protect and path.name == f"{protect}.tar.gz":
+        if path.name.removesuffix(".tar.gz") in protected:
             continue
         path.unlink(missing_ok=True)
         removed.append(path)

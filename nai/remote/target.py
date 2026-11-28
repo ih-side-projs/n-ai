@@ -135,6 +135,7 @@ class RemoteTarget(BaseTarget):
             self.snapshot_ignore,
             dest_dir=self.snapshot_dir,
             keep=self.keep_snapshots,
+            protect=self._pending_snapshots(),
         )
         blob = {"params": self.clean_params, "cache_dirs": list(self.cache_dirs)}
         task = self.store.create_remote_task(
@@ -154,6 +155,18 @@ class RemoteTarget(BaseTarget):
             return self._wait(recorded, budget, cancel_event, output_cap)
         finally:
             self._task_id = None
+
+    def _pending_snapshots(self) -> set[str]:
+        """Snapshots that queued or claimed tasks (of any project) still need; pruning must keep them."""
+        pending: set[str] = set()
+        lister = getattr(self.store, "list_remote_tasks", None)
+        if lister is None:
+            return pending
+        for status in ("queued", "claimed"):
+            for task in lister(status=status, limit=1000):
+                if task.get("snapshot_sha"):
+                    pending.add(str(task["snapshot_sha"]))
+        return pending
 
     def _cancel_requested(self, cancel_event: object | None) -> bool:
         if self._cancelled:

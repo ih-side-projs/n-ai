@@ -18,6 +18,7 @@ from ..langs import knowledge, selection
 from ..langs.base import Outcome
 from ..remote import routing as remote_routing
 from ..remote.recipes import spec_for
+from ..remote.snapshots import default_snapshot_dir
 from ..remote.target import RemoteTarget
 from .context_pack import assemble_context_pack
 from .escalation import raise_change_request
@@ -137,6 +138,17 @@ def _argv_targets(argv: Any, ws_root: Path) -> list[str]:
     return targets
 
 
+def _snapshot_dir(ctx: Any, root: Path) -> Path:
+    """Write snapshots where `nai remote serve` serves them: next to the store, not inside the project.
+
+    They used to go to ``<workspace>/.nai/snapshots`` while the worker API reads ``<db dir>/snapshots``,
+    so every claimed task's snapshot download was a 404."""
+    db_path = getattr(ctx.store, "db_path", None)
+    if db_path:
+        return default_snapshot_dir(db_path)
+    return root / ".nai" / "snapshots"   # store without a file (test doubles): no server to agree with
+
+
 def _remote_target(
     ctx: Any,
     node: dict[str, Any],
@@ -181,7 +193,7 @@ def _remote_target(
         params=params or {},
         required_caps=sorted(caps),
         snapshot_ignore=adapter.snapshot_ignore(),
-        snapshot_dir=root / ".nai" / "snapshots",
+        snapshot_dir=_snapshot_dir(ctx, root),
         cache_dirs=adapter.cache_dirs(),
         worker_wait_seconds=float(block.get("worker_wait_seconds", 60.0)),
         poll_seconds=float(block.get("poll_seconds", 0.25)),
