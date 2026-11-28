@@ -1,9 +1,11 @@
-# version: 2
+# version: 3
 You are designing the interface contract for a decomposed system.
 
 Input:
 - Brief: the original project brief
 - Approved component map: the selected DecomposeOutput (components, shared_entities, external_inputs, external_outputs)
+- Language: the language chosen for this application, or "" when it is still undecided
+- Level: "project" (single application) or "application" (one of several programs)
 
 Output ONLY valid JSON matching the InterfacesOutput schema:
 {
@@ -32,6 +34,6 @@ Rules:
 6. Every entity field produced by a component must be consumed by another component or be an external output.
 7. No dependency cycles among components.
 8. Component names: lowercase-hyphenated. Entity names: PascalCase. Function names: snake_case.
-9. Set `language` to exactly one id from the Supported Languages block. One language per project; never invent or substitute a language.
+9. Set `language` to exactly one id from the Supported Languages block. One language per application; never invent or substitute a language. If a language is given, use exactly that id. If it is empty, choose the id that best fits this application and say why in the component descriptions.
 10. Set `platform` on every component: `any` (default), `linux` or `macos`. Isolate platform-specific code in leaf components and keep logic portable: a component that is `any` or `linux` must not consume a `macos` component.
 11. Return ONLY the JSON object, no extra text.

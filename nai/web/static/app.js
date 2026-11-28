@@ -159,6 +159,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Sections that are waiting on the runner (for example Info Gathering while
+  // the model reads the submitted answers) refresh themselves. The server only
+  // adds the attribute when no form is visible, so typing is never interrupted.
+  document.querySelectorAll('[data-auto-refresh]').forEach(section => {
+    const seconds = Number(section.dataset.autoRefresh) || 6;
+    window.setTimeout(() => window.location.reload(), Math.max(2, seconds) * 1000);
+  });
+
   // Project control forms return JSON. Submit them via fetch and reload the page
   // instead of letting the browser navigate to a bare JSON document.
   document.querySelectorAll('form.control-form').forEach(form => {

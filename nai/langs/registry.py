@@ -45,12 +45,37 @@ def supported() -> list[str]:
     return sorted(_REGISTRY)
 
 
+def is_registered(language_id: str | None) -> bool:
+    """True when *language_id* names a registered adapter (no default fallback)."""
+    return str(language_id or "").strip().lower() in _REGISTRY
+
+
 def all_adapters() -> dict[str, LanguageAdapter]:
     """Return a copy of the registry."""
     return dict(_REGISTRY)
 
 
+def language_id_for(project: dict[str, Any] | None) -> str | None:
+    """The project's language id, or ``None`` when the owner left it undecided.
+
+    An empty ``settings.language`` means "let the spec model choose per
+    application"; callers that need an adapter must resolve the node's
+    application first (``nai.langs.selection.language_id_for_node``).
+    """
+    settings = (project or {}).get("settings") or {}
+    raw = settings.get("language")
+    if raw is None:
+        return DEFAULT_LANGUAGE
+    text = str(raw).strip().lower()
+    return text or None
+
+
 def language_for(project: dict[str, Any] | None) -> LanguageAdapter:
     """Return the adapter selected by ``project.settings.language``."""
-    settings = (project or {}).get("settings") or {}
-    return get(str(settings.get("language") or DEFAULT_LANGUAGE))
+    language_id = language_id_for(project)
+    if language_id is None:
+        raise UnknownLanguageError(
+            "no programming language has been chosen for this project yet; "
+            "the spec model picks one per application, or set one in project settings"
+        )
+    return get(language_id)

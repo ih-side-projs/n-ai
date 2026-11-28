@@ -27,6 +27,23 @@
   {% endif %}
 </div>
 <div class="content-grid">
+  {% if node.kind == 'application' %}
+  <section class="panel span-two">
+    <div class="section-heading"><div><h2>Application language</h2>
+      <p class="muted">This application is one program with its own language and workspace. Application and project specs stay language-neutral; only the components below are built in this language.</p>
+    </div></div>
+    <form method="post" action="/projects/{{ project.id }}/nodes/{{ node.id }}/language" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <select name="language">
+        <option value="" {% if not node.settings.get('language') %}selected{% endif %}>Let the model decide</option>
+        {% for language in languages %}
+        <option value="{{ language.id }}" {% if node.settings.get('language') == language.id %}selected{% endif %}>{{ language.display_name }} — {{ language.stack_hint }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="button primary">Save language</button>
+    </form>
+  </section>
+  {% endif %}
   {% if node.parent_id is none and component_map %}
   <section class="panel span-two node-scroll-panel node-panel-map">
     <div class="section-heading"><h2>Component map</h2>

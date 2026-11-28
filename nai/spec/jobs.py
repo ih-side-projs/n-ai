@@ -8,6 +8,7 @@ from typing import Any
 
 from .. import layout, manifest, paths
 from ..langs import registry as language_registry
+from ..langs import selection
 from ..langs import support as language_support
 from .checkers import check_interfaces, lint_spec
 from .prompts import (
@@ -156,29 +157,84 @@ def _get_siblings(ctx: Any, node: dict[str, Any]) -> list[dict[str, Any]]:
     pid = node.get("parent_id")
     return ctx.store.list_nodes(ctx.project["id"], parent_id=pid) or []
 
-def _normalise_contract_language(contract: dict[str, Any], project: dict[str, Any]) -> str | None:
-    """Keep ``contract.language`` aligned with the project's single language.
+def _normalise_contract_language(
+    contract: dict[str, Any],
+    project: dict[str, Any],
+    node: dict[str, Any] | None = None,
+    store: Any | None = None,
+) -> str | None:
+    """Align ``contract.language`` with the selected language.
 
-    Returns the value the model declared when it differed, so the caller can log
-    it.  Absent values are left absent: the project setting is authoritative.
+    When the owner fixed a language (project or application) the contract must
+    match it; the value the model declared is returned so the caller can log it.
+    When nothing is fixed yet, the model's choice *becomes* the decision and is
+    persisted (to the application node, or to the project for a single
+    application), which is how "let the model decide" is recorded.
     """
-    declared = contract.get("language")
-    project_language = language_registry.language_for(project).id
-    if declared and str(declared) != project_language:
-        contract["language"] = project_language
-        return str(declared)
+    from ..langs import selection
+
+    declared = str(contract.get("language") or "").strip().lower()
+    selected = selection.language_id_for_node(project, node, store)
+    if selected:
+        if declared and declared != selected:
+            contract["language"] = selected
+            return declared
+        contract["language"] = selected
+        return None
+    if declared and language_registry.is_registered(declared):
+        contract["language"] = declared
+        _persist_language(project, node, store, declared)
     return None
 
 
-def _target_stack(project: dict[str, Any]) -> str:
-    """Target stack string for prompts: explicit setting first, else the adapter's hint."""
-    configured = str(((project.get("settings") or {}).get("target_env") or {}).get("language") or "").strip()
+def _persist_language(project: dict[str, Any], node: dict[str, Any] | None, store: Any | None, language_id: str) -> None:
+    """Record the model's language choice where the build will read it."""
+    if store is None:
+        return
+    try:
+        adapter = language_registry.get(language_id)
+    except language_registry.UnknownLanguageError:
+        return
+    node = node or {}
+    if str(node.get("kind") or "") == "application":
+        settings = dict(node.get("settings") or {})
+        settings["language"] = adapter.id
+        store.update_node_settings(node["id"], settings)
+        return
+    settings = dict(project.get("settings") or {})
+    if not str(settings.get("language") or "").strip():
+        settings["language"] = adapter.id
+        target_env = dict(settings.get("target_env") or {})
+        target_env["language"] = adapter.stack_hint
+        settings["target_env"] = target_env
+        store.update_project(project["id"], settings=settings)
+        project["settings"] = settings
+
+
+def _target_stack(project: dict[str, Any], node: dict[str, Any] | None = None, store: Any | None = None) -> str:
+    """Target stack string for prompts: explicit setting first, else the adapter's hint.
+
+    Returns a neutral instruction when nobody has chosen a language yet, so the
+    model picks one from the supported list instead of inheriting a Python
+    assumption.
+    """
+    from ..langs import selection
+
+    settings = (project.get("settings") or {}) if isinstance(project, dict) else {}
+    target_env = settings.get("target_env")
+    configured = str((target_env or {}).get("language") or "").strip() if isinstance(target_env, dict) else ""
     if configured:
         return configured
-    try:
-        return language_registry.language_for(project).stack_hint
-    except language_registry.UnknownLanguageError:
-        return language_registry.DEFAULT_LANGUAGE
+    language_id = selection.language_id_for_node(project, node, store)
+    if language_id:
+        try:
+            return language_registry.get(language_id).stack_hint
+        except language_registry.UnknownLanguageError:
+            return language_id
+    return (
+        "not chosen yet — select the most appropriate supported language for this "
+        "application and record it as the contract's \"language\""
+    )
 
 
 def _language_context(project: dict[str, Any]) -> str:
@@ -253,7 +309,7 @@ def handle_decompose(ctx: Any) -> Any:
     node, project = ctx.node, ctx.project
     _workspace_root(ctx)
     brief = node.get("spec_text") or project.get("brief") or ""
-    target_stack = _target_stack(project)
+    target_stack = _target_stack(project, node, ctx.store)
     limits = _size_limits(ctx)
     # X9: max_components_per_level (default 7), NOT the D2 candidate count.
     # D2 candidate count is used by handle_select_map, passed separately.
@@ -268,21 +324,81 @@ def handle_decompose(ctx: Any) -> Any:
         result = _call_structured(ctx, DECOMPOSE, payload, DECOMPOSE_SCHEMA, "decompose")
     except RuntimeError as e:
         return _make_job_result(False, error=str(e))
-    cm = {"components": result["components"], "shared_entities": result["shared_entities"], "external_inputs": result["external_inputs"], "external_outputs": result["external_outputs"]}
+    applications = [a for a in (result.get("applications") or []) if isinstance(a, dict) and a.get("name")]
+    components = list(result.get("components") or [])
+    if not components and not applications:
+        return _make_job_result(False, error="decompose returned neither components nor applications")
+    if len(applications) == 1:
+        # A single application: the root spec is also the application spec, so
+        # its components stay children of the root and its language (if the model
+        # chose one) becomes the project language.
+        only = applications[0]
+        components = list(only.get("components") or components)
+        declared = str(only.get("language") or "").strip().lower()
+        if declared and language_registry.is_registered(declared):
+            _persist_language(project, node, ctx.store, declared)
+    cm = {"components": components, "shared_entities": result["shared_entities"], "external_inputs": result["external_inputs"], "external_outputs": result["external_outputs"]}
+    if applications:
+        cm["applications"] = [
+            {k: v for k, v in app.items() if k in {"name", "objective", "language", "platform"}}
+            for app in applications
+        ]
     ctx.store.update_node_contract(node["id"], cm)
     # Preserve the component map separately: the interfaces stage later replaces
     # the root contract with the interface contract.
     settings = dict(project.get("settings") or {})
     settings["component_map"] = cm
     ctx.store.update_project(project["id"], settings=settings)
-    # Create a child node for each component so the spec tree is recursable (stage 11).
-    _created, unresolved = ensure_component_children(ctx.store, project["id"], node["id"], cm)
-    if unresolved:
-        ctx.event("spec.decompose_unresolved", f"Could not resolve dependencies for: {', '.join(unresolved)}",
-                  level="warning", data={"components": unresolved})
+    created_apps: list[dict[str, Any]] = []
+    if len(applications) > 1:
+        # Several applications (for example a server daemon and a phone UI):
+        # each becomes an application spec in the tree with its own language,
+        # platform and workspace, and owns its components.
+        for app in applications:
+            name = str(app["name"])
+            language_id = str(app.get("language") or "").strip().lower()
+            app_settings = selection.application_settings(
+                language_id, platform=str(app.get("platform") or "any"), package_name=name
+            )
+            app_id = ctx.store.create_node(
+                project["id"], name, "application",
+                parent_id=node["id"],
+                objective=str(app.get("objective") or ""),
+                settings=app_settings,
+            )
+            app_map = {
+                "components": list(app.get("components") or []),
+                "shared_entities": cm["shared_entities"],
+                "external_inputs": cm["external_inputs"],
+                "external_outputs": cm["external_outputs"],
+            }
+            ctx.store.update_node_contract(app_id, app_map)
+            _app_created, app_unresolved = ensure_component_children(
+                ctx.store, project["id"], app_id, app_map
+            )
+            if app_unresolved:
+                ctx.event(
+                    "spec.decompose_unresolved",
+                    f"Could not resolve dependencies for {name}: {', '.join(app_unresolved)}",
+                    level="warning",
+                    data={"application": name, "components": app_unresolved},
+                )
+            created_apps.append({"id": app_id, "name": name, "language": app_settings["language"]})
+        ctx.event(
+            "spec.decompose_applications",
+            f"Project split into {len(created_apps)} applications",
+            level="info",
+            data={"applications": created_apps},
+        )
+    else:
+        # Create a child node for each component so the spec tree is recursable (stage 11).
+        _created, unresolved = ensure_component_children(ctx.store, project["id"], node["id"], cm)
+        if unresolved:
+            ctx.event("spec.decompose_unresolved", f"Could not resolve dependencies for: {', '.join(unresolved)}",
+                      level="warning", data={"components": unresolved})
     ctx.artifact("report", json.dumps(cm, indent=2), f"component_map_{node['name']}.json")
-    ctx.event("spec.decompose_done", f"Generated component map with {len(cm['components'])} components", level="info", data={"component_count": len(cm["components"])})
-    return _make_job_result(True, component_map=cm, prompt_id=get_prompt(DECOMPOSE).id)
+    ctx.event("spec.decompose_done", f"Generated component map with {len(cm['components'])} components", level="info", data={"component_count": len(cm["components"]), "application_count": len(created_apps)})
+    return _make_job_result(True, component_map=cm, applications=created_apps, prompt_id=get_prompt(DECOMPOSE).id)
 
 
 # ---------------------------------------------------------------------------
@@ -321,23 +437,32 @@ def handle_interfaces(ctx: Any) -> Any:
         return guard
     cm = node.get("contract") or {}
     brief = project.get("brief", "")
+    language_id = selection.language_id_for_node(project, node, ctx.store)
     payload = {
         "brief": brief,
         "component_map": cm,
-        "language": language_registry.language_for(project).id,
+        "language": language_id or "",
+        "level": "application" if str(node.get("kind") or "") == "application" else "project",
     }
     try:
         result = _call_structured(ctx, INTERFACES, payload, INTERFACES_SCHEMA, "interfaces")
     except RuntimeError as e:
         return _make_job_result(False, error=str(e))
     contract = result["contract"]
-    replaced_language = _normalise_contract_language(contract, project)
+    replaced_language = _normalise_contract_language(contract, project, node, ctx.store)
     if replaced_language:
         ctx.event(
             "spec.contract_language_normalized",
-            f"Contract declared '{replaced_language}'; project language '{contract['language']}' kept",
+            f"Contract declared '{replaced_language}'; selected language '{contract['language']}' kept",
             level="warning",
-            data={"declared": replaced_language, "project_language": contract["language"]},
+            data={"declared": replaced_language, "selected": contract["language"]},
+        )
+    elif language_id is None and contract.get("language"):
+        ctx.event(
+            "spec.contract_language_chosen",
+            f"The model chose '{contract['language']}' for {node.get('name')}",
+            level="info",
+            data={"language": contract["language"]},
         )
     ctx.store.update_node_contract(node["id"], contract)
     _write_contract(ws_root, node, contract)
@@ -410,7 +535,8 @@ def handle_component_spec(ctx: Any) -> Any:
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
-    parent_contract = _get_parent_contract(ctx, node)
+    is_application = str(node.get("kind") or "") == "application"
+    parent_contract = node.get("contract") if is_application else _get_parent_contract(ctx, node)
     if not parent_contract:
         return _make_job_result(False, error="Parent contract not found")
     settings = dict(project.get("settings") or {})
@@ -418,6 +544,10 @@ def handle_component_spec(ctx: Any) -> Any:
     component_info = next((c for c in parent_contract.get("components", []) if c["name"] == node["name"]), None)
     if component_info is None:
         component_info = next((c for c in component_map.get("components", []) if c["name"] == node["name"]), None)
+    if component_info is None and is_application:
+        # An application spec describes the data flowing between its components;
+        # it does not need an entry in a parent component map.
+        component_info = {"name": node["name"], "provides": [], "consumes": []}
     if not component_info:
         return _make_job_result(False, error=f"Component {node['name']} not found in parent contract")
     shared_entities = []
@@ -426,7 +556,20 @@ def handle_component_spec(ctx: Any) -> Any:
         used = used or (node["name"] in component_info.get("consumes", []))
         if used:
             shared_entities.append(entity)
-    payload = {"component_name": node["name"], "objective": node.get("objective", ""), "shared_entities": shared_entities, "provides": component_info.get("provides", []), "consumes": component_info.get("consumes", []), "dependencies": node.get("depends_on", []), "target_stack": _target_stack(project), "platform": component_info.get("platform", "any")}
+    payload = {
+        "component_name": node["name"],
+        "objective": node.get("objective", ""),
+        "shared_entities": shared_entities,
+        "provides": component_info.get("provides", []),
+        "consumes": component_info.get("consumes", []),
+        "dependencies": node.get("depends_on", []),
+        "target_stack": _target_stack(project, node, ctx.store),
+        "platform": component_info.get("platform", "any"),
+        # Application specs are purely functional: data that moves between
+        # applications/components, never language-level interfaces.
+        "level": "application" if is_application else "component",
+        "components": [c.get("name") for c in parent_contract.get("components", []) if isinstance(c, dict)],
+    }
     try:
         result = _call_structured(ctx, COMPONENT_SPEC, payload, COMPONENT_SPEC_SCHEMA, "component_spec")
     except RuntimeError as e:
@@ -521,6 +664,16 @@ def handle_intake(ctx: Any) -> Any:
     try:
         result = _call_structured(ctx, INTAKE, payload, INTAKE_SCHEMA, "intake")
     except RuntimeError as exc:
+        # The model could not analyse the answers. Put the questions back so the
+        # owner can correct or retry them; their saved answers stay pre-filled.
+        settings["intake_waiting"] = bool(settings.get("intake_questions"))
+        ctx.store.update_project(project["id"], settings=settings)
+        ctx.event(
+            "spec.intake_failed",
+            f"Info gathering failed: {exc}",
+            level="error",
+            data={"questions": settings.get("intake_questions") or []},
+        )
         return _make_job_result(False, error=str(exc))
 
     questions = result.get("questions") or []

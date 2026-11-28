@@ -12,9 +12,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .. import manifest, paths
+from .. import layout, manifest, paths
 from ..exec import PHASE_RUN, PHASE_SETUP, needs_shell, shell_argv
-from ..langs import knowledge, registry
+from ..langs import knowledge, selection
 from ..langs.base import Outcome
 from ..remote import routing as remote_routing
 from ..remote.recipes import spec_for
@@ -160,8 +160,8 @@ def _remote_target(
     remote, reason = remote_routing.route_for(project, node, job_kind, store=ctx.store)
     if not remote:
         return None
-    root = Path(ws_root or _workspace_root(ctx))
-    adapter = _adapter_for(project)
+    root = Path(ws_root or _node_workspace(ctx))
+    adapter = _adapter_for(project, node, ctx.store)
     caps = set(spec_for(recipe).capabilities)
     platform = remote_routing.resolved_platform(ctx.store, project, node)
     if platform != "any":
@@ -355,9 +355,54 @@ def _safe_rel_test_path(raw_path: str, node: dict[str, Any], adapter: Any) -> st
     return adapter.normalize_test_path(raw_path, node)
 
 
-def _adapter_for(project: dict[str, Any]) -> Any:
-    """Return the language adapter selected by ``project.settings.language``."""
-    return registry.language_for(project)
+def _adapter_for(
+    project: dict[str, Any],
+    node: dict[str, Any] | None = None,
+    store: Any | None = None,
+) -> Any:
+    """Return the adapter that builds *node* (per-application selection).
+
+    Resolution order lives in :mod:`nai.langs.selection`: the node's own
+    application, the nearest ``application`` ancestor, then the project.  An
+    undecided project raises ``UnknownLanguageError`` with an actionable message
+    instead of silently assuming Python.
+    """
+    return selection.adapter_for_node(project, node, store)
+
+
+def _node_project(ctx: Any) -> dict[str, Any]:
+    """Project view scoped to the node's application (name, package, language).
+
+    Single-application projects (and nodes outside an application) get the
+    project unchanged, so the historical layout and naming are untouched.
+    """
+    project = ctx.project or {}
+    node = getattr(ctx, "node", None) or {}
+    store = getattr(ctx, "store", None)
+    app = selection.application_of(store, node) if store is not None and node else None
+    if app is None:
+        return project
+    settings = dict(project.get("settings") or {})
+    app_settings = app.get("settings") or {}
+    language = str(app_settings.get("language") or "").strip().lower()
+    if language:
+        settings["language"] = language
+        settings["target_env"] = {**(settings.get("target_env") or {}), "language": language}
+    settings["package_name"] = str(
+        app_settings.get("package_name") or layout.slugify(str(app.get("name") or "app"))
+    )
+    return {**project, "name": app.get("name") or project.get("name"), "settings": settings}
+
+
+def _node_workspace(ctx: Any) -> Path:
+    """Workspace root for the node: ``apps/<application>/`` inside a multi-app project."""
+    root = _workspace_root(ctx)
+    node = getattr(ctx, "node", None) or {}
+    store = getattr(ctx, "store", None)
+    app = selection.application_of(store, node) if store is not None and node else None
+    if app is None:
+        return root
+    return root / "apps" / layout.slugify(str(app.get("name") or "app"))
 
 
 def _ensure_running(store: Any, node: dict[str, Any]) -> dict[str, Any]:
@@ -435,13 +480,14 @@ def handle_contract_stub(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = _ensure_running(ctx.store, ctx.node)
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
     parent_contract = _parent_contract(ctx.store, node)
 
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
     _tenv, tenv_mgr = _ensure_target_env(ctx, project, ws_root, adapter)
     py_exe = (
         str(tenv_mgr.venv_python(ws_root, _tenv))
@@ -525,13 +571,14 @@ def handle_author_tests(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = _ensure_running(ctx.store, ctx.node)
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
     parent_contract = _parent_contract(ctx.store, node)
 
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
     tenv, tenv_mgr = _ensure_target_env(ctx, project, ws_root, adapter)
 
     is_integration = node.get("kind") == "integration"
@@ -574,7 +621,7 @@ def handle_author_tests(ctx: Any) -> Any:
         errs: list[str] = []
         rel_path = _safe_rel_test_path(data["file_path"], node, adapter)
         code = data["code"]
-        syntax_error = _adapter_for(project).check_syntax(code, rel_path)
+        syntax_error = _adapter_for(project, node, ctx.store).check_syntax(code, rel_path)
         if syntax_error:
             errs.append(syntax_error)
             return errs
@@ -755,13 +802,14 @@ def handle_implement(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = _ensure_running(ctx.store, ctx.node)
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
     parent_contract = _parent_contract(ctx.store, node)
 
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
     tenv = parse_target_env(project, ws_root)
     if adapter.needs_target_env():
         TargetEnvManager(_exec_target(ctx)).ensure_env(ws_root, tenv)
@@ -889,7 +937,8 @@ def handle_verify(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = ctx.node
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
@@ -901,7 +950,7 @@ def handle_verify(ctx: Any) -> Any:
         ctx.store.transition_node_status(node["id"], "verifying", note="Entering verification gate")
         node = ctx.store.get_node(node["id"]) or node
 
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
     tenv, tenv_mgr = _ensure_target_env(ctx, project, ws_root, adapter)
     if tenv is None:  # Swift and other host-toolchain adapters
         tenv = parse_target_env(project, ws_root)
@@ -1111,14 +1160,15 @@ def handle_integrate(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = _ensure_running(ctx.store, ctx.node)
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     guard = _guard_manifest(ctx, ws_root)
     if guard is not None:
         return guard
     parent = ctx.store.get_node(node["parent_id"]) if node.get("parent_id") else None
     parent_contract = parent.get("contract") if parent else {}
 
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
     tenv = parse_target_env(project, ws_root)
     if adapter.needs_target_env():
         TargetEnvManager(_exec_target(ctx)).ensure_env(ws_root, tenv)
@@ -1181,9 +1231,10 @@ def handle_diagnose(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = ctx.node
-    ws_root = _workspace_root(ctx)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
     parent_contract = _parent_contract(ctx.store, node)
-    adapter = _adapter_for(project)
+    adapter = _adapter_for(project, node, ctx.store)
 
     input_ref = ctx.job.get("input_ref") or {}
     escalated_pass = bool(input_ref.get("escalated_pass", False))
@@ -1296,8 +1347,9 @@ def handle_review(ctx: Any) -> Any:
     ctx.check()
     project = ctx.project
     node = ctx.node
-    ws_root = _workspace_root(ctx)
-    adapter = _adapter_for(project)
+    project = _node_project(ctx)
+    ws_root = _node_workspace(ctx)
+    adapter = _adapter_for(project, node, ctx.store)
     stub_rel = adapter.source_rel(project, node)
     impl_code = (ws_root / stub_rel).read_text(encoding="utf-8") if (ws_root / stub_rel).is_file() else ""
 

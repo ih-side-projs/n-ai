@@ -46,6 +46,33 @@ class TestProjectCreate:
         r = await client.get("/")
         assert "Visible Project" in r.text
 
+    async def test_blank_language_lets_the_model_decide(self, client, initialized_store):
+        token = await _csrf(client)
+        r = await client.post("/projects/create", data={
+            "csrf_token": token, "name": "No Language", "brief": "A multi-device system",
+            "language": "",
+        }, follow_redirects=False)
+        assert r.status_code == 303
+        pid = r.headers["location"].rsplit("/", 1)[-1]
+        settings = initialized_store.get_project(pid)["settings"]
+        assert settings["language"] == ""
+        assert "target_env" not in settings
+        assert settings["intake"]["language"] == ""
+
+    async def test_chosen_language_is_still_recorded(self, client, initialized_store):
+        token = await _csrf(client)
+        r = await client.post("/projects/create", data={
+            "csrf_token": token, "name": "With Language", "language": "go",
+        }, follow_redirects=False)
+        pid = r.headers["location"].rsplit("/", 1)[-1]
+        settings = initialized_store.get_project(pid)["settings"]
+        assert settings["language"] == "go"
+        assert settings["target_env"]["language"] == "Go 1.22"
+
+    async def test_create_dialog_offers_a_model_choice(self, client):
+        r = await client.get("/")
+        assert "Let the model decide" in r.text
+
 
 class TestToolsExecution:
     async def test_tool_call_executes_read_json(self, client, tmp_path):
@@ -382,6 +409,75 @@ class TestStructuredProjectIntake:
             ).fetchall()
         ]
         assert actions == ["answer_intake", "begin_design"]
+
+    async def test_submitting_answers_updates_the_page_without_a_refresh(self, client, initialized_store):
+        """The POST persists answers synchronously; the redirect renders them read-only."""
+        token = await _csrf(client)
+        pid = initialized_store.conn.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
+        settings = {
+            "intake": {"description": "x", "answers": {}},
+            "intake_complete": False,
+            "intake_waiting": True,
+            "intake_questions": [
+                {"id": "Q1", "question": "Who will use it, and on which devices do they run it?",
+                 "why": "scope"},
+            ],
+        }
+        with Store(initialized_store.db_path, read_only=False) as writable:
+            writable.update_project(pid, settings=settings)
+
+        response = await client.post(f"/projects/{pid}/intake/answers", data={
+            "csrf_token": token, "q_Q1": "field technicians on phones",
+        }, follow_redirects=True)
+        assert response.status_code == 200
+        # The form is gone, the answer is visible, and no question input remains.
+        assert "Questions and answers" in response.text
+        assert "field technicians on phones" in response.text
+        assert 'name="q_Q1"' not in response.text
+        saved = initialized_store.get_project(pid)["settings"]
+        assert saved["intake_waiting"] is False
+        assert saved["intake"]["answers"]["Q1"] == "field technicians on phones"
+
+    async def test_waiting_pages_refresh_themselves(self, client, initialized_store):
+        pid = initialized_store.conn.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
+        settings = {
+            "intake": {"description": "x", "answers": {"Q1": "teams"}},
+            "intake_complete": False,
+            "intake_waiting": False,
+            "intake_questions": [{"id": "Q1", "question": "Who?", "why": "scope"}],
+        }
+        with Store(initialized_store.db_path, read_only=False) as writable:
+            writable.update_project(pid, settings=settings)
+        response = await client.get(f"/projects/{pid}")
+        assert 'data-auto-refresh="6"' in response.text
+
+    async def test_application_language_can_be_chosen(self, client, initialized_store):
+        token = await _csrf(client)
+        pid = initialized_store.conn.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
+        with Store(initialized_store.db_path, read_only=False) as writable:
+            root = writable.list_nodes(pid, parent_id=None)[0]
+            app = writable.create_node(pid, "phone-ui", "application", parent_id=root["id"])
+            comp = writable.create_node(pid, "job-list", "component", parent_id=app)
+
+        response = await client.post(f"/projects/{pid}/nodes/{app}/language", data={
+            "csrf_token": token, "language": "typescript",
+        }, follow_redirects=True)
+        assert response.status_code == 200
+        with Store(initialized_store.db_path, read_only=True) as readable:
+            assert readable.get_node(app)["settings"]["language"] == "typescript"
+
+        # Clearing it hands the decision back to the model.
+        await client.post(f"/projects/{pid}/nodes/{app}/language", data={
+            "csrf_token": token, "language": "",
+        })
+        with Store(initialized_store.db_path, read_only=True) as readable:
+            assert "language" not in readable.get_node(app)["settings"]
+
+        # Only application specs have their own language.
+        response = await client.post(f"/projects/{pid}/nodes/{comp}/language", data={
+            "csrf_token": token, "language": "go",
+        })
+        assert response.status_code == 400
 
     async def test_project_page_shows_info_gathering_panel(self, client, initialized_store):
         pid = initialized_store.conn.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]

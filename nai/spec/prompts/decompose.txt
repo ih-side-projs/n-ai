@@ -1,15 +1,28 @@
-# version: 2
-You are decomposing a software project brief into a component map.
+# version: 3
+You are decomposing a software project brief into an application/component map.
 
 Input:
 - Brief: a free-text project description
-- Target stack: e.g., "Python 3.12", "TypeScript/Node"
+- Target stack: the chosen language for this project, or "not chosen yet"
 - Size limits: max components per level (default 3 at root, 1 elsewhere), max depth
+
+Decide the shape first:
+- ONE application (a single program, library, CLI or service): return `components`
+  for that application. The project spec *is* the application spec.
+- SEVERAL applications (for example a server daemon plus a phone UI, or two
+  programs that talk to each other over a network): return `applications`, one
+  entry per program/device, each with its own components. Every application is a
+  separate program with its own language, so it must be listed separately.
 
 Output ONLY valid JSON matching the DecomposeOutput schema:
 {
   "components": [
     {"name": "lowercase-name", "objective": "one-to-two sentence objective", "depends_on": ["other-component"]}
+  ],
+  "applications": [
+    {"name": "lowercase-name", "objective": "what this program is for", "language": "python",
+     "platform": "any|linux|macos",
+     "components": [{"name": "lowercase-name", "objective": "...", "depends_on": ["other-component"]}]}
   ],
   "shared_entities": [
     {"name": "EntityName", "description": "what this entity represents", "fields": [{"name": "field_name", "type": "type", "description": "..."}]}
@@ -24,11 +37,15 @@ Output ONLY valid JSON matching the DecomposeOutput schema:
 
 Rules:
 1. Produce 3 to max_components_per_level children (default 3 at root, 1 at deeper levels).
-2. Component names: lowercase, hyphenated, unique.
+2. Names: lowercase, hyphenated, unique across the whole project.
 3. Each component has a clear, testable objective (1-2 sentences).
-4. depends_on lists only sibling component names (no cycles).
+4. depends_on lists only sibling names (no cycles).
 5. shared_entities: domain entities shared across components, PascalCase names.
-6. external_inputs/outputs: things crossing the system boundary.
+6. external_inputs/outputs: things crossing the system boundary, including data
+   that moves between applications (name the producer and consumer in the description).
 7. Do NOT include implementation details, only the architectural decomposition.
-8. Keep logic portable: if the brief needs OS-specific behaviour, plan a separate leaf component for it instead of mixing platforms into shared components.
-9. Return ONLY the JSON object, no extra text.
+8. Keep logic portable: if the brief needs OS-specific behaviour, plan a separate leaf component (or application) for it instead of mixing platforms into shared components.
+9. If the target stack is "not chosen yet", choose the language that best fits each
+   application (use one of the supported ids) and record it in `applications[].language`.
+   Never assume Python unless it is genuinely the best fit.
+10. Return ONLY the JSON object, no extra text.

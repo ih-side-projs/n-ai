@@ -33,12 +33,29 @@ DECOMPOSE_SCHEMA = {
     "required": ["components", "shared_entities", "external_inputs", "external_outputs"],
     "additionalProperties": False,
     "properties": {
-        "components": {"type": "array", "minItems": 1, "maxItems": 10,
+        "components": {"type": "array", "maxItems": 10,
             "items": {"type": "object", "required": ["name", "objective", "depends_on"],
                 "additionalProperties": False, "properties": {
                     "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
                     "objective": {"type": "string", "minLength": 10, "maxLength": 500},
                     "depends_on": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}
+                }}},
+        "applications": {
+            "type": "array", "minItems": 1, "maxItems": 8,
+            "description": "One entry per application when the project spans several programs/devices",
+            "items": {"type": "object", "required": ["name", "objective", "components"],
+                "additionalProperties": False, "properties": {
+                    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+                    "objective": {"type": "string", "minLength": 10, "maxLength": 500},
+                    "language": {"type": "string", "enum": SUPPORTED_LANGUAGES},
+                    "platform": {"type": "string", "enum": ["any", "linux", "macos"]},
+                    "components": {"type": "array", "minItems": 1, "maxItems": 10,
+                        "items": {"type": "object", "required": ["name", "objective", "depends_on"],
+                            "additionalProperties": False, "properties": {
+                                "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+                                "objective": {"type": "string", "minLength": 10, "maxLength": 500},
+                                "depends_on": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}
+                            }}},
                 }}},
         "shared_entities": {"type": "array", "items": {
             "type": "object", "required": ["name", "description"],
@@ -95,8 +112,11 @@ INTERFACES_SCHEMA = {
                 "language": {
                     "type": "string",
                     "enum": SUPPORTED_LANGUAGES,
-                    "default": "python",
-                    "description": "Project language id (one per project); generated from the adapter registry",
+                    "description": (
+                        "Language id for this application (one per application); "
+                        "generated from the adapter registry. Choose deliberately when "
+                        "the project does not fix one."
+                    ),
                 },
                 "entities": {"type": "array", "items": {
                     "type": "object", "required": ["name", "fields"],

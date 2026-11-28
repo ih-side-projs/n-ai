@@ -117,8 +117,7 @@
           "type": "array"
         },
         "language": {
-          "default": "python",
-          "description": "Project language id (one per project); generated from the adapter registry",
+          "description": "Language id for this application (one per application); generated from the adapter registry. Choose deliberately when the project does not fix one.",
           "enum": [
             "c",
             "cpp",

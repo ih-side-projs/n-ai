@@ -146,4 +146,46 @@ def test_contract_language_is_normalised_to_the_project_language():
 
     contract = {"entities": [], "components": [], "scenarios": []}
     assert spec_jobs._normalise_contract_language(contract, project) is None
-    assert "language" not in contract
+    # An absent value is filled in so the contract records the decision.
+    assert contract["language"] == "python"
+
+
+def test_undecided_project_keeps_the_models_language_choice(tmp_path):
+    from nai.store import Store
+
+    with Store(tmp_path / "undecided.sqlite3", read_only=False) as store:
+        pid = store.create_project("Auto", "brief", settings={"language": ""})
+        project = store.get_project(pid)
+        contract = {"language": "go", "entities": [], "components": [], "scenarios": []}
+
+        assert spec_jobs._normalise_contract_language(contract, project, None, store) is None
+        assert contract["language"] == "go"
+        # The choice is persisted where the build reads it.
+        assert store.get_project(pid)["settings"]["language"] == "go"
+        assert store.get_project(pid)["settings"]["target_env"]["language"] == "Go 1.22"
+
+
+def test_undecided_application_keeps_the_choice_on_the_application_node(tmp_path):
+    from nai.store import Store
+
+    with Store(tmp_path / "app.sqlite3", read_only=False) as store:
+        pid = store.create_project("Multi", "brief", settings={"language": ""})
+        root = store.create_node(pid, "root", "system")
+        app = store.create_node(pid, "phone-ui", "application", parent_id=root, settings={})
+        project = store.get_project(pid)
+        node = store.get_node(app)
+        contract = {"language": "typescript", "entities": [], "components": [], "scenarios": []}
+
+        assert spec_jobs._normalise_contract_language(contract, project, node, store) is None
+        assert store.get_node(app)["settings"]["language"] == "typescript"
+        # The project itself stays undecided: other applications may differ.
+        assert store.get_project(pid)["settings"]["language"] == ""
+
+
+def test_a_fixed_application_language_wins_over_the_model():
+    project = {"id": "p1", "settings": {"language": "python"}}
+    node = {"id": "n1", "kind": "application", "settings": {"language": "rust"}, "parent_id": None}
+    contract = {"language": "go", "entities": [], "components": [], "scenarios": []}
+
+    assert spec_jobs._normalise_contract_language(contract, project, node, None) == "go"
+    assert contract["language"] == "rust"

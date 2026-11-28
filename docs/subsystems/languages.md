@@ -238,6 +238,41 @@ an unknown value. `handle_check_interfaces` fails deterministically on these
 findings instead of asking the model to fill a gap. Spec prompts require
 platform-specific code to live in leaf components with portable logic around it.
 
+## Applications (several programs, several languages)
+
+A project is a **project spec**. When the brief describes more than one program
+(for example a Go daemon on a server and a TypeScript UI on a phone), `decompose`
+returns `applications[]` and each one becomes an `application` node:
+
+```
+root (project spec, language-neutral)
+├── server-daemon   (application, language=go,      workspace apps/server-daemon/)
+│   ├── router      (component)
+│   └── storage     (component)
+└── phone-ui        (application, language=typescript, workspace apps/phone-ui/)
+    └── job-list    (component)
+```
+
+* Each application owns `settings.language`, `settings.platform` and
+  `settings.package_name` (stored in `nodes.settings_json`), editable on the
+  application's page in the dashboard.
+* The adapter for a node is resolved by `nai.langs.selection.language_id_for_node`:
+  the node's own language → the nearest `application` ancestor → the project's
+  language → the contract's `language`. With nothing set, the build fails with
+  "choose a language in the dashboard" instead of assuming Python.
+* Builds are scoped per application: the adapter's relative paths (`src/...`,
+  `crates/...`, `internal/...`) are rooted at `apps/<application>/`, so each
+  application has its own manifests and can be built, tested and shipped on its
+  own. Single-application projects keep the flat layout at the project root.
+* Application and project specs are functional only (data in/out, producers and
+  consumers); component specs carry the language-level interfaces.
+* Each application gets its own integration node; the project root does not get a
+  cross-application one (that would need every toolchain on one host).
+
+Leaving the dashboard's language selector on *Let the model decide* stores
+`settings.language = ""`; the model then picks a language per application and the
+choice is recorded on the application (or the project, for a single application).
+
 ## Operability and CI
 
 Toolchains are never assumed to exist:

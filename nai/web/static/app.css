@@ -94,7 +94,32 @@ body {
 .status-cancelled { color: var(--danger); }
 .status-archived { color: var(--text-muted); }
 .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 1rem; }
-.modal-dialog { width: min(920px, 95vw); max-height: 90vh; overflow: auto; padding: 1.5rem; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); color: var(--text, inherit); }
+.breadcrumbs { display: flex; gap: 0.5rem; align-items: center; font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+.breadcrumbs a { color: var(--primary); text-decoration: none; }
+.breadcrumbs a:hover { text-decoration: underline; }
+.path-text { font-family: var(--font-mono); font-size: 0.75rem; overflow-wrap: anywhere; word-break: break-all; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.form-actions { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+
+/* Forms: one consistent control style so textareas (intake answers, briefs) and
+   selects line up in every panel and dialog. */
+label { display: grid; gap: 0.25rem; font-size: 0.875rem; }
+input[type="text"], input[type="file"], select, textarea {
+  width: 100%; padding: 0.4rem 0.6rem; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+}
+input[type="file"] { padding: 0.3rem; }
+textarea { resize: vertical; min-height: 3rem; }
+
+/* The project dialog is a <dialog>; it must be opaque, or the page behind it
+   bleeds through the form. --panel does not exist, so an explicit surface colour
+   is required here (and on any future dialog). */
+.modal-dialog {
+  width: min(920px, 95vw); max-height: 90vh; overflow: auto; padding: 1.5rem;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg-elevated); background-color: var(--bg-elevated);
+  color: var(--text); box-shadow: var(--shadow);
+}
 .modal-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .modal-form { display: grid; gap: 1rem; }
 .modal-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
@@ -109,6 +134,17 @@ body {
 .intake-history h3 { margin-top: 0; }
 .intake-form { display: grid; gap: 0.85rem; margin: 1rem 0; }
 .intake-form label { display: grid; gap: 0.25rem; }
+.intake-form textarea { min-height: 4.5rem; }
+
+/* Question/answer history: two equal, wrapping columns. The old generic
+   definition list let a long question grow to its full intrinsic width and
+   squeezed the answer into a one-character column. */
+.qa-list { display: grid; gap: 0.75rem; margin: 0.75rem 0 0; }
+.qa-list > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.25rem 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+.qa-list > div:last-child { border-bottom: none; padding-bottom: 0; }
+.qa-list dt { font-weight: 600; overflow-wrap: anywhere; }
+.qa-list dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .qa-list > div { grid-template-columns: minmax(0, 1fr); } }
 .next-step-panel { margin-bottom: 1rem; border-left: 3px solid var(--primary); }
 .next-step-panel h2 { margin: 0.25rem 0; }
 .next-step-panel p { margin: 0.25rem 0 0.75rem; }
@@ -116,19 +152,20 @@ body {
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.375rem 0.875rem; font-size: 0.875rem; font-weight: 500; border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: all 0.15s; white-space: nowrap; }
 .button:disabled { opacity: 0.5; cursor: not-allowed; }
-.button-primary { background: var(--primary); color: white; border-color: var(--primary); }
-.button-primary:hover:not(:disabled) { background: var(--primary-hover); }
-.button-secondary { background: var(--bg-card); color: var(--text); border-color: var(--border); }
-.button-secondary:hover:not(:disabled) { background: var(--bg-elevated); }
-.button-success { background: var(--success); color: white; border-color: var(--success); }
-.button-success:hover:not(:disabled) { filter: brightness(1.1); }
-.button-warning { background: var(--warning); color: white; border-color: var(--warning); }
-.button-warning:hover:not(:disabled) { filter: brightness(1.1); }
-.button-danger { background: var(--danger); color: white; border-color: var(--danger); }
-.button-danger:hover:not(:disabled) { filter: brightness(1.1); }
-.button-ghost { background: transparent; color: var(--text); border-color: var(--border); }
-.button-ghost:hover:not(:disabled) { background: var(--bg-elevated); }
-.button-small { padding: 0.25rem 0.625rem; font-size: 0.8125rem; }
+/* Both spellings are used by the templates (`button-primary` and `button primary`). */
+.button-primary, .button.primary { background: var(--primary); color: white; border-color: var(--primary); }
+.button-primary:hover:not(:disabled), .button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+.button-secondary, .button.secondary { background: var(--bg-card); color: var(--text); border-color: var(--border); }
+.button-secondary:hover:not(:disabled), .button.secondary:hover:not(:disabled) { background: var(--bg-elevated); }
+.button-success, .button.success { background: var(--success); color: white; border-color: var(--success); }
+.button-success:hover:not(:disabled), .button.success:hover:not(:disabled) { filter: brightness(1.1); }
+.button-warning, .button.warning { background: var(--warning); color: white; border-color: var(--warning); }
+.button-warning:hover:not(:disabled), .button.warning:hover:not(:disabled) { filter: brightness(1.1); }
+.button-danger, .button.danger { background: var(--danger); color: white; border-color: var(--danger); }
+.button-danger:hover:not(:disabled), .button.danger:hover:not(:disabled) { filter: brightness(1.1); }
+.button-ghost, .button.ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.button-ghost:hover:not(:disabled), .button.ghost:hover:not(:disabled) { background: var(--bg-elevated); }
+.button-small, .button.small { padding: 0.25rem 0.625rem; font-size: 0.8125rem; }
 .button-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .inline-form { display: inline-flex; gap: 0.5rem; align-items: center; }
 .inline-form input, .inline-form select { padding: 0.25rem 0.5rem; font-size: 0.875rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
@@ -173,6 +210,18 @@ body {
 .compact-dl dt { color: var(--text-muted); font-weight: 500; }
 .compact-dl dd { margin: 0; overflow-wrap: anywhere; }
 .code-block { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: auto; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.6; margin: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--text-muted); font-weight: 600; white-space: nowrap; }
+td p { margin: 0.25rem 0 0; }
+.spec-textarea { font-family: var(--font-mono); font-size: 0.8125rem; min-height: 18rem; }
+.spec-tree { list-style: none; margin: 0; padding-left: 1rem; }
+.spec-tree > li { margin: 0.25rem 0; }
+.spec-tree .spec-tree { padding-left: 1.25rem; border-left: 1px dashed var(--border); }
+.tree-summary { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; cursor: pointer; }
+.tree-node details[open] > .tree-summary .tree-icon { transform: rotate(90deg); }
+.subtree-counts { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
 .code-block code { background: none; padding: 0; font-size: inherit; }
 .hash { font-family: var(--font-mono); font-size: 0.75rem; }
 .stack-list { display: flex; flex-direction: column; gap: 0.5rem; }

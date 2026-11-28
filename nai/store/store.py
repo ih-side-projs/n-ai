@@ -41,7 +41,7 @@ NODE_STATUSES = {
 # into `stale`, which would let the build planner promote them to `ready`.
 HASH_DESIGN_STATUSES = {"draft", "awaiting_approval"}
 PROJECT_STATUSES = {"active", "paused", "done", "cancelled", "archived"}
-NODE_KINDS = {"system", "subsystem", "component", "leaf", "integration"}
+NODE_KINDS = {"system", "subsystem", "application", "component", "leaf", "integration"}
 JOB_KINDS = {
     "intake", "clarify", "decompose", "select_map", "interfaces", "check_interfaces",
     "component_spec", "lint", "reconcile",
@@ -143,15 +143,20 @@ def _json_object(value: Any, label: str) -> str:
 def _validated_language(settings: dict[str, Any]) -> str:
     """Return a supported language id for ``settings['language']``.
 
-    ``None`` means "use the default".  A list is rejected outright: N-AI v1
-    supports exactly one language per project.
+    ``None`` means "use the historical default" (Python).  An empty string is an
+    explicit *undecided* project: the spec model chooses a language per
+    application (see ``nai.langs.registry.language_id_for``).  A list is rejected
+    outright: N-AI builds exactly one language per application.
     """
     raw = settings.get("language")
     if raw is None:
         return language_registry.DEFAULT_LANGUAGE
+    if isinstance(raw, str) and not raw.strip():
+        return ""
     if not isinstance(raw, str):
         raise StoreError(
-            "settings.language must be one language id (one language per project)"
+            "settings.language must be one language id (one language per application) "
+            "or empty to let the model decide"
         )
     try:
         return language_support.require_supported(raw)
@@ -870,6 +875,7 @@ class Store:
         depends_on: Sequence[str] = (),
         test_command: str | None = None,
         node_id: str | None = None,
+        settings: dict[str, Any] | None = None,
     ) -> str:
         if kind not in NODE_KINDS:
             raise ValueError(f"invalid node kind: {kind}")
@@ -878,6 +884,7 @@ class Store:
         node_id = node_id or new_id()
         now = utc_now()
         contract_json = _json_object(contract if contract is not None else {}, "contract")
+        settings_json = _json_object(settings if settings is not None else {}, "settings")
         project = self.get_project(project_id)
         if project is None:
             raise KeyError(f"unknown project: {project_id}")
@@ -886,6 +893,7 @@ class Store:
                 raise KeyError(f"unknown project: {project_id}")
             self._validate_dependencies(conn, project_id, parent_id, node_id, depends_on)
             has_slug = self._has_column("nodes", "slug")
+            has_settings = self._has_column("nodes", "settings_json")
             if has_slug:
                 siblings = conn.execute(
                     "SELECT slug FROM nodes WHERE project_id=? AND parent_id IS ?",
@@ -907,6 +915,10 @@ class Store:
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft', 0, ?, ?, ?)""",
                     (node_id, project_id, parent_id, kind, name, objective, spec_text, contract_json,
                      test_command, now, now),
+                )
+            if has_settings:
+                conn.execute(
+                    "UPDATE nodes SET settings_json=? WHERE id=?", (settings_json, node_id)
                 )
             for ordinal, dependency_id in enumerate(depends_on):
                 conn.execute(
@@ -938,6 +950,9 @@ class Store:
             return None
         item = dict(row)
         _decode_json(item, "contract_json", "contract")
+        if "settings_json" in item:
+            _decode_json(item, "settings_json", "settings")
+        item.setdefault("settings", {})
         item["depends_on"] = [r["dependency_node_id"] for r in self.conn.execute(
             "SELECT dependency_node_id FROM node_dependencies WHERE node_id=? ORDER BY ordinal", (node_id,)
         ).fetchall()]
@@ -961,8 +976,12 @@ class Store:
     def update_node_contract(self, node_id: str, contract: dict[str, Any]) -> None:
         self._update_node_field(node_id, "contract_json", _json_object(contract, "contract"))
 
+    def update_node_settings(self, node_id: str, settings: dict[str, Any]) -> None:
+        """Replace a node's per-node settings (application language/platform)."""
+        self._update_node_field(node_id, "settings_json", _json_object(settings, "settings"))
+
     def _update_node_field(self, node_id: str, field: str, value: str) -> None:
-        if field not in {"spec_text", "contract_json"}:
+        if field not in {"spec_text", "contract_json", "settings_json"}:
             raise ValueError("unsupported node field")
         with self._transaction() as conn:
             row = conn.execute("SELECT project_id FROM nodes WHERE id=?", (node_id,)).fetchone()

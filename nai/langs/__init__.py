@@ -5,7 +5,7 @@ only source of truth for which languages are supported; never hard-code a list
 elsewhere.
 """
 
-from . import knowledge, probe, registry, support
+from . import knowledge, probe, registry, selection, support
 from ._c_family import CAdapter, CppAdapter
 from .base import (
     Command,
@@ -43,5 +43,6 @@ __all__ = [
     "knowledge",
     "probe",
     "registry",
+    "selection",
     "support",
 ]

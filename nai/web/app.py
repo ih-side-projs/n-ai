@@ -27,6 +27,7 @@ from fastapi.templating import Jinja2Templates
 from nai.store import Store, StoreError
 
 from ..langs import registry as language_registry
+from ..langs import selection
 from ..langs import support as language_support
 from ..workflow import (
     DESIGN,
@@ -401,17 +402,22 @@ def create_app(
             decoded = raw.decode("utf-8", errors="replace")
             uploaded_spec = decoded if decoded.strip() else ""
         description = brief.strip() or (uploaded_spec.strip()[:500] if uploaded_spec else "")
-        try:
-            selected_language = language_support.require_supported(
-                (language or "").strip() or language_registry.DEFAULT_LANGUAGE
-            )
-        except language_registry.UnknownLanguageError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        adapter = language_registry.get(selected_language)
+        raw_language = (language or "").strip()
+        if raw_language:
+            try:
+                selected_language = language_support.require_supported(raw_language)
+            except language_registry.UnknownLanguageError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            adapter = language_registry.get(selected_language)
+            language_id, stack_hint = adapter.id, adapter.stack_hint
+        else:
+            # No language chosen: the spec model decides, per application when the
+            # project turns out to have more than one.
+            language_id, stack_hint = "", ""
         guardrails = {
             "description": description,
             "source": "uploaded-spec" if uploaded_spec else "dialog",
-            "language": adapter.stack_hint if (language or "").strip() else "",
+            "language": stack_hint,
             "interface_type": interface_type.strip(),
             "target_users": target_users.strip(),
             "core_workflows": core_workflows.strip(),
@@ -422,13 +428,13 @@ def create_app(
             "testing_expectations": testing_expectations.strip(),
         }
         project_settings: dict[str, Any] = {
-            "language": adapter.id,
+            "language": language_id,
             "intake": guardrails,
             "intake_complete": False,
             "intake_waiting": False,
         }
-        if (language or "").strip():
-            project_settings["target_env"] = {"language": adapter.stack_hint}
+        if stack_hint:
+            project_settings["target_env"] = {"language": stack_hint}
         if uploaded_spec:
             project_settings["intake_complete"] = True
             project_settings["clarified"] = True
@@ -472,8 +478,42 @@ def create_app(
             for key, value in form.multi_items()
             if key.startswith("q_") and str(value).strip()
         }
+        # Persist synchronously so the redirect already shows "submitted"; the
+        # queued command only wakes the runner (and is idempotent).
+        _save_intake_answers(project_id, answers)
         _enqueue_command(project_id, "answer_intake", payload={"answers": answers})
         return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
+
+    @app.post("/projects/{project_id}/nodes/{node_id}/language")
+    async def node_language(project_id: str, node_id: str, language: str = Form("")):
+        """Choose (or clear) the language of an application spec."""
+        store = _writable_store()
+        try:
+            _project, node = node_or_404(store, project_id, node_id)
+            if str(node.get("kind") or "") != "application":
+                raise HTTPException(
+                    status_code=400, detail="only application specs have their own language"
+                )
+            raw = (language or "").strip()
+            node_settings = dict(node.get("settings") or {})
+            if raw:
+                try:
+                    node_settings["language"] = language_support.require_supported(raw)
+                except language_registry.UnknownLanguageError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+            else:
+                node_settings.pop("language", None)
+            store.update_node_settings(node_id, node_settings)
+            store.record_event(
+                project_id, "spec.application_language",
+                f"Language for {node.get('name')} set to "
+                f"{node_settings.get('language') or 'model choice'}",
+                node_id=node_id,
+                data={"language": node_settings.get("language") or ""},
+            )
+        finally:
+            store.close()
+        return RedirectResponse(url=f"/projects/{project_id}/nodes/{node_id}", status_code=303)
 
     @app.post("/projects/{project_id}/intake/begin")
     async def project_intake_begin(project_id: str):
@@ -504,10 +544,13 @@ def create_app(
         project, node = node_or_404(store, project_id, node_id)
         data = node_page_data(store, project_id, node)
         node_phase_value = node_phase(node, data.get("jobs"))
+        application = selection.application_of(store, node) if node.get("kind") == "application" else None
         return render(request, "node.html", {"project": project, "node": node, **data,
                       "spec_html": render_markdown(node.get("spec_text") or ""),
                       "phase": node_phase_value,
                       "phase_label": "Design" if node_phase_value == DESIGN else "Implementation",
+                      "languages": _language_options(),
+                      "application": application,
                       "active_page": "projects"})
 
     @app.get("/projects/{project_id}/logs", response_class=HTMLResponse)
@@ -1086,6 +1129,35 @@ def create_app(
         return JSONResponse({"tool": tool_name, "arguments": args,
                              "result": result, "isError": is_error,
                              "workspace": str(ws_root) if ws_root else None})
+
+    def _save_intake_answers(pid: str, answers: dict[str, str]) -> None:
+        """Merge answers into project settings and mark the round submitted.
+
+        Runs synchronously (not via the command queue) so the redirect after a
+        form post already renders the submitted state instead of a stale form
+        with cleared textareas. ``answer_intake`` applies the same merge, so the
+        queued command stays idempotent.
+        """
+        if not answers:
+            return
+        store = _writable_store()
+        try:
+            project = store.get_project(pid)
+            if project is None:
+                raise HTTPException(status_code=404, detail="Project not found")
+            settings_obj = dict(project.get("settings") or {})
+            intake = dict(settings_obj.get("intake") or {})
+            saved = dict(intake.get("answers") or {})
+            saved.update({str(k): str(v).strip() for k, v in answers.items() if str(v).strip()})
+            intake["answers"] = saved
+            settings_obj["intake"] = intake
+            settings_obj["intake_waiting"] = False
+            store.update_project(pid, settings=settings_obj)
+            store.record_event(pid, "project.intake_answers",
+                               "Owner answered Info Gathering questions",
+                               data={"question_ids": sorted(answers)})
+        finally:
+            store.close()
 
     def _enqueue_command(pid: str, action: str, nid: str | None = None, payload: dict | None = None):
         """All state changes go through the commands table (STO-3)."""

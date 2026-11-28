@@ -174,11 +174,16 @@ hard-coded (`nai languages` prints it with toolchain versions):
 | `c` | C11 / CMake + CTest | vendored `nai_assert.h` | `NOT_IMPLEMENTED(...)` |
 | `cpp` | C++17 / CMake + CTest | doctest | `std::logic_error("not implemented")` |
 
-`project.settings.language` holds the adapter id (one language per project).
-Contract components may declare `platform: any | linux | macos` (default `any`);
-an `any`/`linux` component may not consume a `macos` component, and portable
-components are linted for UI frameworks and Apple-only imports. A `macos`
-component builds on a worker instead of the orchestrator.
+`project.settings.language` holds the adapter id, or is empty when the owner
+leaves the choice to the model. A project is a **project spec**; when the brief
+spans several programs, each becomes an **application spec** with its own
+language and workspace (`apps/<application>/`), and its components live beneath
+it. Application and project specs are functional only (data in/out); only
+component specs name a language. Components may declare
+`platform: any | linux | macos` (default `any`); an `any`/`linux` component may
+not consume a `macos` component, and portable components are linted for UI
+frameworks and Apple-only imports. A `macos` component builds on a worker instead
+of the orchestrator.
 
 Toolchains are probed, not assumed: `nai languages` shows `registered` vs
 `buildable here`, `nai languages --worker mac=~/w` probes a worker root,

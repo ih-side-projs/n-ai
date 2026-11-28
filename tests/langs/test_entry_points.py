@@ -31,7 +31,7 @@ def test_store_rejects_unsupported_language(tmp_path: Path):
 
 def test_store_rejects_a_language_list(tmp_path: Path):
     with Store(tmp_path / "db.sqlite3") as store:
-        with pytest.raises(StoreError, match="one language per project"):
+        with pytest.raises(StoreError, match="one language per application"):
             store.create_project("Bad", "brief", settings={"language": ["python", "rust"]})
 
 

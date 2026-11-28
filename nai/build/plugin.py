@@ -115,11 +115,16 @@ def _ensure_integration_nodes(
 
     created = False
     for parent in nodes:
-        if parent.get("kind") not in ("system", "subsystem", "component"):
+        if parent.get("kind") not in ("system", "subsystem", "application", "component"):
             continue
         children = by_parent.get(parent["id"], [])
         non_int = [c for c in children if c.get("kind") != "integration"]
         if not non_int:
+            continue
+        if all(c.get("kind") == "application" for c in non_int):
+            # Several applications are separate programs with their own language:
+            # each one gets its own integration node (above) instead of a
+            # cross-application test that would need every toolchain.
             continue
         if not all(c.get("status") == "done" for c in non_int):
             continue
