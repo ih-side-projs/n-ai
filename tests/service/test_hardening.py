@@ -60,10 +60,40 @@ def test_stale_socket_is_cleaned(cfg):
 
 
 def test_live_daemon_detected(cfg):
+    holder = ServiceDaemon(cfg)
+    holder.acquire_lock()
+    try:
+        assert ServiceDaemon(cfg)._daemon_alive()
+    finally:
+        holder.release_lock()
+    assert not ServiceDaemon(cfg)._daemon_alive()
+
+
+def test_reused_pid_is_not_a_live_daemon(cfg):
+    """A pid file naming some unrelated live process (pid reuse) must not block a start: the lock decides."""
     d = ServiceDaemon(cfg)
-    cfg.state_dir.mkdir(parents=True, exist_ok=True)
     cfg.pid_path.write_text(str(os.getpid()))
-    assert d._daemon_alive()
+    assert not d._daemon_alive()
+
+
+def test_socket_is_owner_only_from_bind(cfg):
+    import stat
+    import threading
+    import time
+
+    d = ServiceDaemon(cfg)
+    thread = threading.Thread(target=d._serve_control, daemon=True)
+    thread.start()
+    try:
+        for _ in range(100):
+            if cfg.socket_path.exists():
+                break
+            time.sleep(0.02)
+        assert stat.S_IMODE(cfg.socket_path.stat().st_mode) == 0o600
+    finally:
+        d._stop.set()
+        thread.join(timeout=3)
+    assert not cfg.socket_path.exists()
 
 
 def test_socket_mode_0600(cfg):

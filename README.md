@@ -5,7 +5,7 @@
 [![CI](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-485%20passed-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1397%20passed-brightgreen.svg)](#testing)
 
 `nai` turns a rough project brief into a layered specification and then into a
 tested codebase, using only local models. Python owns control flow, checks and
@@ -243,6 +243,7 @@ its own `worker.toml` (argv arrays, never a shell), and reports results back.
 # orchestrator: create a token (printed once; only its sha256 is stored)
 nai worker add macbook
 nai remote serve --host 127.0.0.1 --port 8765      # loopback by default
+# or let the service supervise it: nai service start --remote  (--remote-insecure for a trusted LAN)
 
 # worker machine
 nai-worker init --name macbook --server http://orchestrator:8765 --token ...
@@ -272,7 +273,7 @@ The repository ships the integrated test suites of every work package. Tests use
 a scripted stub model server — no GPU, no real model and no network are needed.
 
 ```bash
-pytest -q                      # all tests (485 passed, 1 skipped)
+pytest -q                      # all tests (1397 passed, 8 skipped)
 pytest tests/spec/ -q          # one subsystem
 pytest -k 'CORE2 or STO3' -q   # by requirement ID
 ```

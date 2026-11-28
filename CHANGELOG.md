@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Service supervisor reliability
+
+- **Crash restarts no longer stall the supervisor**: the watch loop used `time.sleep()` for the restart backoff, so while one child waited (up to 10s) the other children went unwatched. Restarts are now scheduled (`next_restart_at`, reported as `state: restarting`).
+- **Crash budget**: a manual `nai service restart NAME` now revives a retired child (before, it started the process but kept reporting it `disabled` and never supervised it again), and a child that stays up for `stable_seconds` (60s) gets its budget back, so rare crashes weeks apart no longer retire it. `status` adds `total_restarts`.
+- **Parallel shutdown**: children and running jobs get `SIGTERM` together and share one `stop_timeout` deadline. Stopping them one by one could take 15s *per child*, which is longer than `nai service stop` (15s) and systemd's `TimeoutStopSec=30` waited. `nai service stop` now waits `stop_timeout + 10s`.
+- **`SIGHUP` restarts children** in place. The systemd unit's `ExecReload` sends `SIGHUP`, which previously killed the supervisor (default action).
+- **Orphan reaping**: live child pids and argv are recorded in `.nai/service.children.json`. A supervisor that starts after a hard crash stops recorded processes whose pid *and* command line still match, so an orphaned runner no longer holds `runner.lock` while the new runner crash-loops into retirement (or an orphaned web server holds the port).
+- **Liveness uses the `flock`**: `start` decided "already running" from `service.pid` with `kill(pid, 0)`, which a reused pid satisfies. It now probes `service.lock`, which disappears with its holder.
+- **CLI**: `start` waits until the control socket answers and fails with the tail of `service.log` if the supervisor exits; `--no-web`/`--no-runner` now apply to detached starts (they only worked with `--foreground`); `restart` with no name restarts every child instead of failing with `unknown component: None`; `status` reports a stale socket instead of erroring.
+- **Hardening and housekeeping**: the control socket is created with `umask 0177` (it was briefly connectable before the `chmod 0600`); the jobs dict is guarded by a lock and lifecycle operations are serialised against the watch loop; a job id may not shadow `web`/`runner`; the newest `job_history` (50) finished jobs are kept instead of all of them; child logs rotate at (re)start past `log_max_bytes` (20 MiB, 3 backups) and tails read from the end of the file instead of the whole log; the supervisor logs lifecycle events to `service.log`/the journal; `cancel` reports whether the job was still running.
+- **Opt-in worker API child**: `nai service start --remote` also supervises `nai remote serve` (child `remote`, bound to `NAI_REMOTE_HOST:NAI_REMOTE_PORT`, default `127.0.0.1:8765`); `--remote-insecure` implies `--remote` and passes `--insecure-lan`. A non-loopback bind without it is refused when `start` runs, not by a crash-looping child. `NAI_SERVICE_REMOTE=1` / `NAI_SERVICE_REMOTE_INSECURE=1` are the environment forms, and `status` reports `remote_url`.
+- **CI** type-checks `nai/service` with mypy. New tests in `tests/service/test_supervision.py`, `test_remote_child.py` and `test_hardening.py`.
+
 ### Multi-application projects and dashboard fixes
 
 - **Optional language**: the dashboard's *New project* dialog now offers **Let the model decide** as the first choice, and `settings.language = ""` is a valid, explicit "undecided" state (`Store.create_project`/`update_project` accept it; `registry.language_id_for` returns `None`). The spec model then picks a language per application and the choice is persisted to the application node (or the project, for a single application), recorded as `spec.contract_language_chosen`. `registry.language_for` raises an actionable error instead of silently assuming Python.

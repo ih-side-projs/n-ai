@@ -8,7 +8,7 @@ import time
 from typing import Any
 
 from .config import ServiceConfig
-from .daemon import ServiceDaemon, daemon_main
+from .daemon import ServiceDaemon, add_remote_arguments, apply_remote_arguments, daemon_main
 from .protocol import request
 
 
@@ -41,9 +41,11 @@ def service_main(argv: list[str] | None = None) -> int:
     start.add_argument("--foreground", action="store_true", help="Run in the foreground")
     start.add_argument("--no-web", action="store_true")
     start.add_argument("--no-runner", action="store_true")
+    add_remote_arguments(start)
 
     sub.add_parser("stop", help="Stop the service and all children")
-    sub.add_parser("restart", help="Restart the service").add_argument("name", nargs="?", help="web, runner, or job id")
+    sub.add_parser("restart", help="Restart children (all, or one by name); starts the service if it is stopped") \
+        .add_argument("name", nargs="?", help="web, runner, or job id (default: every child)")
     status = sub.add_parser("status", help="Show service, child and runner status")
     status.add_argument("--json", action="store_true", help="Emit raw JSON")
     logs = sub.add_parser("logs", help="Tail a component log")
@@ -68,17 +70,25 @@ def service_main(argv: list[str] | None = None) -> int:
                 return daemon_main(["--state-dir", str(cfg.state_dir), "--host", cfg.web_host,
                                     "--port", str(cfg.web_port)] +
                                    (["--no-web"] if args.no_web else []) +
-                                   (["--no-runner"] if args.no_runner else []))
-            daemon = ServiceDaemon(cfg)
-            pid = daemon.start_detached()
-            print(f"Service started (pid {pid}); web at http://{cfg.web_host}:{cfg.web_port}")
-            return 0
+                                   (["--no-runner"] if args.no_runner else []) +
+                                   (["--remote"] if args.remote else []) +
+                                   (["--remote-insecure"] if args.remote_insecure else []))
+            if args.no_web:
+                cfg.start_web = False
+            if args.no_runner:
+                cfg.start_runner = False
+            apply_remote_arguments(cfg, args)
+            cfg.check_remote_bind()  # fail here, not as a crash-looping child
+            return _start_detached(cfg)
 
         if action == "status":
+            data = {"running": False, "socket": str(cfg.socket_path)}
             if cfg.socket_path.exists():
-                data = _call(cfg, "status")
-            else:
-                data = {"running": False, "socket": str(cfg.socket_path)}
+                try:
+                    data = _call(cfg, "status")
+                except OSError:
+                    # Socket file left by a crashed supervisor: report it instead of failing.
+                    data["stale_socket"] = True
             if args.json:
                 print(json.dumps(data, indent=2, default=str))
             else:
@@ -90,21 +100,24 @@ def service_main(argv: list[str] | None = None) -> int:
                 print("Service is not running")
                 return 0
             _call(cfg, "stop")
-            for _ in range(60):
+            # Children stop in parallel within stop_timeout; allow for SIGKILL and cleanup on top.
+            wait = cfg.stop_timeout + 10.0
+            deadline = time.monotonic() + wait
+            while time.monotonic() < deadline:
                 if not cfg.socket_path.exists():
                     print("Service stopped")
                     return 0
                 time.sleep(0.25)
-            print("Service did not stop within 15s", file=sys.stderr)
+            print(f"Service did not stop within {wait:.0f}s", file=sys.stderr)
             return 1
 
         if action == "restart":
             if cfg.socket_path.exists():
-                data = _call(cfg, "restart", name=args.name)
+                # No name restarts every child in place (works the same under systemd/launchd).
+                data = _call(cfg, "restart", name=args.name or "")
             else:
-                daemon = ServiceDaemon(cfg)
-                daemon.start_detached()
-                data = {"restarted": "service"}
+                cfg.check_remote_bind()  # only NAI_SERVICE_REMOTE* can enable it here; there are no flags
+                return _start_detached(cfg)
             print(json.dumps(data, default=str))
             return 0
 
@@ -143,13 +156,30 @@ def service_main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _start_detached(cfg: ServiceConfig) -> int:
+    """Start a detached supervisor and only report success once its control socket answers."""
+    daemon = ServiceDaemon(cfg)
+    pid = daemon.start_detached()
+    problem = daemon.wait_until_ready()
+    if problem:
+        print(f"ERROR: service failed to start: {problem}", file=sys.stderr)
+        tail = daemon.tail_log("service", 20)
+        if tail:
+            print(tail, end="", file=sys.stderr)
+        return 1
+    print(f"Service started (pid {pid}); web at http://{cfg.web_host}:{cfg.web_port}")
+    return 0
+
+
 def _print_status(data: dict[str, Any]) -> None:
     if not data.get("running", True):
-        print("Service: STOPPED")
+        print("Service: STOPPED" + (" (stale socket from a crashed supervisor)" if data.get("stale_socket") else ""))
         print(f"Socket:  {data.get('socket')}")
         return
     print(f"Service: running (pid {data.get('pid')})")
     print(f"Web:     {data.get('web_url')}")
+    if data.get("remote_url"):
+        print(f"Workers: {data.get('remote_url')}" + (" (insecure LAN, no TLS)" if data.get("remote_insecure_lan") else ""))
     print(f"Store:   {data.get('db')}")
     print("Children:")
     for name, info in (data.get("children") or {}).items():

@@ -117,10 +117,10 @@ handshake, and `nai-worker run` claims and runs tasks. See
 ## `nai service` — background service
 
 ```
-nai service start [--foreground] [--no-web] [--no-runner]
+nai service start [--foreground] [--no-web] [--no-runner] [--remote | --remote-insecure]
 nai service status [--json]
 nai service stop
-nai service restart [web|runner|job-id]
+nai service restart [web|runner|job-id]   # no name: every child, in place
 nai service logs [web|runner|service|job-id] [-n N]
 nai service exec [--name ID] <nai arguments>
 nai service jobs
@@ -128,8 +128,15 @@ nai service cancel ID
 nai service shell
 ```
 
-`start` is detached by default; `--foreground` runs the supervisor in the
-current terminal (use this under systemd/launchd). `exec` submits a new
+`start` is detached by default and waits until the supervisor answers on its
+control socket (it fails, with the tail of `service.log`, if the supervisor
+exits); `--foreground` runs the supervisor in the current terminal (use this
+under systemd/launchd). `restart NAME` also revives a child retired after too
+many crashes; `restart` with no name restarts every child in place (equivalent
+to `SIGHUP` / `systemctl reload`). `--remote` also supervises the worker API
+(`nai remote serve`) on `NAI_REMOTE_HOST:NAI_REMOTE_PORT`, loopback only;
+`--remote-insecure` implies `--remote` and allows a non-loopback bind without
+TLS (`--insecure-lan`). `exec` submits a new
 `python -m nai <args>` instance as a tracked job. `shell` is an interactive
 submission shell. See [Service / daemon](service.md).
 
