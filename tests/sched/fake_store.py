@@ -187,7 +187,7 @@ class FakeStore:
 
 
 class FakeStoreWithStatus(FakeStore):
-    """A store that also has set_project_status (WP3 proposal 1)."""
+    """A store that also has set_project_status (an optional Store method)."""
 
     def set_project_status(self, project_id, status):
         self.projects[project_id]["status"] = status

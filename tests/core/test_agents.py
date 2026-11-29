@@ -299,16 +299,6 @@ def test_prompts_versioned_and_keep_v1_commitments(name, needles):
         assert n in p.text
 
 
-def test_prompts_match_v1_source_verbatim():
-    import re
-    src = open("/mnt/user-data/uploads/devswarm.py").read() if __import__("os").path.exists("/mnt/user-data/uploads/devswarm.py") else None
-    if src is None:
-        pytest.skip("v1 source not available")
-    for const, name in (("ORCH_SYSTEM", "orch_system"), ("CODER_SYSTEM", "coder_system"), ("CONSULT_SYSTEM", "consult_system"), ("COMPACT_PROMPT", "compact")):
-        body = re.search(rf'^{const} = """(.*?)"""', src, re.S | re.M).group(1)
-        assert promptstore.get(name).text == body
-
-
 def test_prompt_header_errors(tmp_path, monkeypatch):
     from nai import promptstore as ps
     monkeypatch.setitem(ps._CACHE, "x", ps.Prompt("x", "2", "t"))

@@ -1,4 +1,4 @@
-"""SS-SPEC job handlers executed by the WP3 scheduler (SPEC-1..9)."""
+"""SS-SPEC job handlers executed by the scheduler (SPEC-1..9)."""
 from __future__ import annotations
 
 import json

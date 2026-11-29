@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Legacy removal (phase 1)
+
+- Removed the `devswarm.py` wrapper. The v1 single-spec build is unchanged and runs as `nai SPEC.md -w DIR` or `python -m nai SPEC.md ...`; the S1–S6 scenarios and the CLI workflow tests now run through `python -m nai` only. Removed a test that compared prompts against a long-gone `/mnt/user-data/uploads/devswarm.py` (it always skipped).
+- Removed the `devswarm_self_hosting` benchmark (the retired v1 devswarm spec). An N-AI self-hosting benchmark built from N-AI's own unit docs is noted as a future idea.
+- Removed work-package (`WP<n>`) wording from code, tests and docs, including the `nai run` error "the SS-STORE package (nai.store, work package WP2) is not installed" (now "... (nai.store) is not installed"). `test_WP1_*`/`test_WP3_*` test names lost their prefix.
+- `WorkPackages/` (untracked bootstrap deliveries) moved out of the repository; its `.gitignore` entry is gone.
+- Design proposal for hierarchical unit docs: `docs/design/unit-docs.md`.
+
 ### Remote snapshot location
 
 - **Workers could not download snapshots**: build handlers wrote each snapshot to `<workspace>/.nai/snapshots` (for example `outputs/<slug>/.nai/snapshots`), while `nai remote serve` served `<db dir>/snapshots`, so every claimed task's `GET /worker/v1/snapshot/<sha>` returned 404. The remote tests passed one directory to both sides, which hid it. Both now use `nai.remote.snapshots.default_snapshot_dir(db_path)`, i.e. `<db dir>/snapshots` (`.nai/snapshots`); `nai remote serve --snapshots` is only needed when the server's `--db` is not the runner's store.

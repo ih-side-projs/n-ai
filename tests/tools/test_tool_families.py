@@ -1,5 +1,5 @@
 """
-Tests for the Tool Families (WP6).
+Tests for the Tool Families (SS-TOOLS).
 """
 from __future__ import annotations
 

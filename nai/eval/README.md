@@ -1,4 +1,4 @@
-# nai.eval: SS-EVAL (Work Package WP9)
+# nai.eval: SS-EVAL
 
 The evaluation harness and benchmark specs for nai (N-AI).
 
@@ -86,7 +86,6 @@ The harness infers archetype and size from content if not specified.
 
 | ID | Name | Archetype | Size | Description |
 |---|---|---|---|---|
-| devswarm_self_hosting | DevSwarm Self-Hosting | cli | large | nai building nai |
 | simple_library | Simple Library | library | small | Small Python library |
 | cli_tool | CLI Tool | cli | medium | Command-line tool |
 | web_api | Web API Service | web_service | medium | FastAPI service |

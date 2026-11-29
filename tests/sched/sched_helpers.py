@@ -61,7 +61,7 @@ def noop(ctx):
 def make_node(store, pid, name="n", status="ready", *, kind="leaf", parent_id=None, depends_on=(), attempts=0):
     """Create a node and walk it along legal edges to `status`.
 
-    WP2 enforces one root per project; attach additional nodes under the
+    The Store enforces one root per project; attach additional nodes under the
     existing root so tests may create several nodes per project.
     """
     if parent_id is None:

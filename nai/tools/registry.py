@@ -1,5 +1,5 @@
 """
-Tool Registry for SS-TOOLS (WP6).
+Tool Registry for SS-TOOLS.
 
 Tools are ordinary Python functions with type hints and docstrings, registered with a
 decorator giving name, family, side effects and timeout. The registry generates:

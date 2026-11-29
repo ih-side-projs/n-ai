@@ -37,7 +37,7 @@ def _parse_prompt_file(name: str, raw: str) -> SpecPrompt:
 
 
 def get_prompt(name: str) -> SpecPrompt:
-    """Resolve a spec prompt via WP1 promptstore if registered, else local file (X10)."""
+    """Resolve a spec prompt via the SS-CORE promptstore if registered, else local file (X10)."""
     try:
         from nai import promptstore  # type: ignore
 

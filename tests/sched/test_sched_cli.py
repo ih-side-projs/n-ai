@@ -1,4 +1,4 @@
-"""SCH-1 `nai run` command line, and the WP1 hooks it relies on (terminal sinks, lazy subcommand loading)."""
+"""SCH-1 `nai run` command line, and the SS-CORE hooks it relies on (terminal sinks, lazy subcommand loading)."""
 import os
 import subprocess
 import sys
@@ -72,7 +72,7 @@ def test_nai_run_without_the_store_package_explains_itself(tmp_path, monkeypatch
     monkeypatch.setitem(sys.modules, "nai.store", None)                                         # make `from nai.store import Store` fail
     assert main(["--db", str(tmp_path / "n.db")]) == 2
     err = capsys.readouterr().err
-    assert "nai.store" in err and "WP2" in err
+    assert "nai.store" in err and "not installed" in err
 
 
 def test_nai_run_is_reachable_through_the_main_entry_point(tmp_path):
@@ -126,8 +126,8 @@ sys.exit(rc)
     assert p.returncode == 0 and "JOB-STATUS queued" in out and "stopping after the running jobs finish" in out
 
 
-# ------------------------------------------------------------------------------------ WP1 hooks
-def test_WP1_terminal_sink_gets_lines_with_the_thread_context():
+# ---------------------------------------------------------------------------------- SS-CORE hooks
+def test_terminal_sink_gets_lines_with_the_thread_context():
     got = []
     def sink(tag, text, color, ctx):
         return got.append((tag, text, color, ctx))
@@ -149,7 +149,7 @@ def test_WP1_terminal_sink_gets_lines_with_the_thread_context():
                    ("d", "back", "dim", "job-1"), ("e", "other thread", "dim", None)]
 
 
-def test_WP1_a_failing_sink_never_breaks_logging(capsys):
+def test_a_failing_sink_never_breaks_logging(capsys):
     terminal.add_sink(lambda *a: 1 / 0)
     try:
         terminal.log("x", "still printed")

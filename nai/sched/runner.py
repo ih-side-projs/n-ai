@@ -168,7 +168,7 @@ class Runner:
                         data={"scope": "runner"})
 
     def set_project_paused(self, project_id: str, flag: bool) -> None:
-        if hasattr(self.store, "set_project_status"):    # not in WP2's INTERFACES.md; see README proposal 1
+        if hasattr(self.store, "set_project_status"):    # optional: test doubles may not implement it
             self.store.set_project_status(project_id, "paused" if flag else "active")
         (self.paused_projects.add if flag else self.paused_projects.discard)(project_id)
         self._event(project_id, "project.paused" if flag else "project.resumed",

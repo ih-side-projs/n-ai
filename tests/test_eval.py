@@ -1,4 +1,4 @@
-"""Tests for WP9 evaluation harness."""
+"""Tests for the SS-EVAL evaluation harness."""
 
 import tempfile
 from pathlib import Path

@@ -1,5 +1,5 @@
 """
-Sandbox for SS-TOOLS (WP6).
+Sandbox for SS-TOOLS.
 
 Tools write only inside the project's `outputs/` directory (or another path the job's
 policy permits), refuse path escapes with `ERROR:`, have per-tool timeouts and output
@@ -214,7 +214,7 @@ class Sandbox:
 
 
 def create_sandbox_from_policy(workspace_root: Path, policy: Any) -> Sandbox:
-    """Create a sandbox that honours a WP1 PathPolicy (simple glob-to-path conversion)."""
+    """Create a sandbox that honours an SS-CORE PathPolicy (simple glob-to-path conversion)."""
     root = Path(workspace_root).resolve()
     writable = []
     readonly = []

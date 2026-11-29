@@ -1,4 +1,4 @@
-"""Benchmark specifications for WP9 (SS-EVAL)."""
+"""Benchmark specifications (SS-EVAL)."""
 
 from __future__ import annotations
 
@@ -127,13 +127,6 @@ def _parse_benchmark_spec(spec_path: Path, content: str) -> BenchmarkSpec:
 
 # Built-in benchmark suite (EVAL-1)
 BUILTIN_BENCHMARKS = [
-    {
-        "id": "devswarm_self_hosting",
-        "name": "DevSwarm Self-Hosting",
-        "description": "The original devswarm spec - nai building nai",
-        "archetype": "cli",
-        "size_grade": "large",
-    },
     {
         "id": "simple_library",
         "name": "Simple Library",

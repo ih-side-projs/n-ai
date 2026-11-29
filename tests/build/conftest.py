@@ -1,4 +1,4 @@
-"""Shared deterministic test doubles matching WP1/WP2/WP3 interfaces."""
+"""Shared deterministic test doubles matching the core, store and scheduler interfaces."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ ALLOWED_EDGES = {
 
 
 class FakeStore:
-    """In-memory Store faithfully enforcing WP2 STO-4 transitions and APIs."""
+    """In-memory Store faithfully enforcing STO-4 transitions and the Store API."""
 
     def __init__(self, workspace_root: Path | None = None) -> None:
         self._seq = itertools.count(1)
@@ -217,7 +217,7 @@ class FakeStore:
 
 
 class FakeWorkspace:
-    """Local Workspace test double implementing WP1 Workspace & CORE-3/4/5 semantics."""
+    """Local Workspace test double implementing SS-CORE Workspace & CORE-3/4/5 semantics."""
 
     def __init__(self, root: Path) -> None:
         self.root = Path(root)

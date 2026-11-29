@@ -1,4 +1,4 @@
-"""SS-BUILD job handlers executed by the WP3 scheduler."""
+"""SS-BUILD job handlers executed by the scheduler (SS-SCHED)."""
 
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def _make_job_result(ok: bool, **kwargs: Any) -> Any:
 
 
 def _unpack_cmd_result(res: Any) -> tuple[int, str]:
-    """Adapt WP1 Workspace.run_command return value across tuple / object / dict / str."""
+    """Adapt the SS-CORE Workspace.run_command return value across tuple / object / dict / str."""
     if isinstance(res, tuple) and len(res) >= 2:
         return int(res[0]), str(res[1])
     if isinstance(res, dict):

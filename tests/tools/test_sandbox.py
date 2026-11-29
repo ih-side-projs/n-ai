@@ -1,5 +1,5 @@
 """
-Tests for the Sandbox (WP6).
+Tests for the Sandbox (SS-TOOLS).
 """
 from __future__ import annotations
 

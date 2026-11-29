@@ -34,7 +34,7 @@ def _parse_prompt_file(name: str, raw: str) -> BuildPrompt:
 
 
 def get_prompt(name: str) -> BuildPrompt:
-    """Resolve a build prompt via WP1 promptstore if registered, else local file (X10)."""
+    """Resolve a build prompt via the SS-CORE promptstore if registered, else local file (X10)."""
     try:
         from nai import promptstore  # type: ignore
 

@@ -14,8 +14,7 @@
 | `nai-worker` | `nai.remote.worker:worker_main` | remote build/test worker (`init\|run\|doctor`) |
 
 Subcommands are registered through `nai.cli.register_subcommand()`; `python -m nai`
-uses the same dispatcher as the `nai` script. `python devswarm.py` is the original
-v1 entry point.
+uses the same dispatcher as the `nai` script.
 
 ## `nai doctor` — operability self-check
 

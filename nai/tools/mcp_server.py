@@ -1,5 +1,5 @@
 """
-MCP Server for SS-TOOLS (WP6).
+MCP Server for SS-TOOLS.
 
 Serves the tool registry over stdio (primary) and optionally over local HTTP
 bound to 127.0.0.1. Verified against a standard MCP client. (TLS-2)

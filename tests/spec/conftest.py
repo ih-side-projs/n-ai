@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-# Add WP4 to path
-WP4_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(WP4_ROOT))
+# Make the repository root importable
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 """SQLite-backed persistence for N-AI (SS-STORE).
 
-The API is intentionally independent of the core library so WP2 can be used
-before WP1 is merged. It uses only Python's standard library.
+The API is intentionally independent of the core library (SS-CORE) and uses only
+Python's standard library.
 """
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Stub model server for deterministic testing (WP9 / EVAL-2)."""
+"""Stub model server for deterministic testing (SS-EVAL, EVAL-2)."""
 
 from __future__ import annotations
 

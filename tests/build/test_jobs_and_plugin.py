@@ -1,4 +1,4 @@
-"""End-to-end tests for WP3 plugin registration, SS-BUILD jobs, BLD-7 integration, and BLD-12 acceptance."""
+"""End-to-end tests for scheduler plugin registration, SS-BUILD jobs, BLD-7 integration, and BLD-12 acceptance."""
 
 from __future__ import annotations
 
@@ -103,7 +103,7 @@ def _setup_project_and_leaf(tmp_path: Path, *, extra_settings: dict | None = Non
     return store, pid, root_id, leaf_id
 
 
-def test_WP3_register_wires_all_build_handlers_and_planner():
+def test_register_wires_all_build_handlers_and_planner():
     registered: dict[str, tuple[object, bool]] = {}
     planners: list[object] = []
 

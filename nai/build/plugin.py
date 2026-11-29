@@ -1,4 +1,4 @@
-"""WP3 plugin entry point (`register`) and deterministic build planner (`plan`)."""
+"""SS-BUILD scheduler plugin: entry point (`register`) and deterministic build planner (`plan`)."""
 
 from __future__ import annotations
 
@@ -151,7 +151,7 @@ def _ensure_integration_nodes(
 
 
 def plan(pc: Any) -> None:
-    """Deterministic build planner invoked by WP3 scheduler (SCH-4, BLD-1..12)."""
+    """Deterministic build planner invoked by the scheduler (SCH-4, BLD-1..12)."""
     store = pc.store
     project = pc.project
     project_id = project["id"]
@@ -347,7 +347,7 @@ def plan(pc: Any) -> None:
 
 
 def register(runner: Any) -> None:
-    """WP3 plugin entry point registering all SS-BUILD job handlers and planner."""
+    """Scheduler plugin entry point registering all SS-BUILD job handlers and the planner."""
     runner.registry.register("contract_stub", handle_contract_stub, uses_model=False)
     runner.registry.register("author_tests", handle_author_tests, uses_model=True)
     runner.registry.register("implement", handle_implement, uses_model=True)

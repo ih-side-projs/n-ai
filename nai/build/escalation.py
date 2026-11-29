@@ -64,7 +64,7 @@ def raise_change_request(
         data={"artifact_id": art_id, **payload},
     )
 
-    # Mark requesting node stale (note: WP2 STO-4 allows any -> stale)
+    # Mark requesting node stale (STO-4 allows any -> stale)
     if node.get("status") != "stale":
         store.transition_node_status(
             node_id,

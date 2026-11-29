@@ -1,5 +1,5 @@
 """
-Tests for the Tool Registry (WP6).
+Tests for the Tool Registry (SS-TOOLS).
 """
 from __future__ import annotations
 

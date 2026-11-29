@@ -1,4 +1,4 @@
-"""Tests for WP8 web interface."""
+"""Tests for the SS-WEB interface."""
 
 import pytest
 from httpx import ASGITransport, AsyncClient

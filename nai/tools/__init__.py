@@ -1,4 +1,4 @@
-"""nai.tools: Tool registry, MCP server, and tool families for SS-TOOLS (WP6)."""
+"""nai.tools: Tool registry, MCP server, and tool families for SS-TOOLS."""
 from .cli import register_mcp_subcommand
 
 # Import tool families to register them

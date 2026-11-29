@@ -78,7 +78,7 @@ sys.exit(0)
     return log
 
 
-# ---- WP3 (scheduler) fixtures --------------------------------------------------------------------------------------
+# ---- scheduler fixtures -------------------------------------------------------------------------------------------
 @pytest.fixture
 def store():
     from fake_store import FakeStore

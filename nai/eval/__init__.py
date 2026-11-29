@@ -1,4 +1,4 @@
-"""nai.eval: Evaluation harness and benchmark specs (WP9 / SS-EVAL)."""
+"""nai.eval: Evaluation harness and benchmark specs (SS-EVAL)."""
 
 from .benchmarks import BenchmarkSpec, BenchmarkSuite, load_benchmark_suite
 from .harness import BenchmarkHarness, BenchmarkResult, run_benchmark

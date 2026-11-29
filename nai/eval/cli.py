@@ -1,4 +1,4 @@
-"""CLI for `nai bench` command (WP9 / EVAL-6)."""
+"""CLI for the `nai bench` command (SS-EVAL, EVAL-6)."""
 
 from __future__ import annotations
 

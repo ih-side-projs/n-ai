@@ -1,4 +1,4 @@
-"""Benchmark harness for WP9 (SS-EVAL)."""
+"""Benchmark harness (SS-EVAL)."""
 
 from __future__ import annotations
 

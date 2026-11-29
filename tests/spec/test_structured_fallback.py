@@ -1,4 +1,4 @@
-"""Tests for D9 fallback chain and explicit scenario step fields (WP4 fixes)."""
+"""Tests for D9 fallback chain and explicit scenario step fields (spec pipeline fixes)."""
 from __future__ import annotations
 
 from types import SimpleNamespace

@@ -1,4 +1,4 @@
-"""FastAPI read-only dashboard for N-AI (WP7 / SS-WEB v1)."""
+"""FastAPI dashboard for N-AI (SS-WEB)."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def create_app(
     bearer_token: str | None = None,
     event_poll_seconds: float = 1.0,
 ) -> FastAPI:
-    """Create the WP7 app. The web process only opens read-only Store connections."""
+    """Create the dashboard app. The web process only opens read-only Store connections."""
     if settings is None:
         settings = WebSettings.from_env(database_path)
         overrides = {}
@@ -236,7 +236,7 @@ def create_app(
         # to the database's folder. Match that default exactly.
         path = settings.runner_status_file or (settings.database_path.parent / "runner.json")
         if not path.is_file():
-            return {"status": "not-reported", "message": "Runner heartbeat is not available yet (WP3 integration)."}
+            return {"status": "not-reported", "message": "Runner heartbeat is not available yet."}
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(raw, dict):
@@ -810,7 +810,7 @@ def create_app(
     def api_runner():
         return runner_status()
 
-    # --- WP8 additions: approvals, escalations, tools ---
+    # --- approvals, escalations, tools ---
 
     @app.get("/projects/{project_id}/settings", response_class=HTMLResponse)
     def project_settings_page(project_id: str, request: Request, store: Store = Depends(get_store)):

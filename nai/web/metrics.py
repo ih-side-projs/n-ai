@@ -136,7 +136,7 @@ def build_project_metrics(store, project: dict[str, Any]) -> dict[str, Any]:
                         "available": swap_data_seen},
         "model_profile": profile_name,
         "note": "Swap metrics remain unavailable until the runner records swap metadata in job result_ref.",
-        # WP8-compatible aliases used by the metrics template
+        # Aliases used by the metrics template
         "total_tokens": total_in + total_out,
         "total_duration": round(sum(durations), 3),
         "total": len(jobs),

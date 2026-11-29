@@ -1,4 +1,4 @@
-"""Benchmark report generation for WP9 (EVAL-6, EVAL-7)."""
+"""Benchmark report generation (SS-EVAL, EVAL-6, EVAL-7)."""
 
 from __future__ import annotations
 

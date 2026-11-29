@@ -1,7 +1,7 @@
 """Store access from worker threads.
 
 The runner's Store connection belongs to the runner's main thread (sqlite3 connections are thread-bound by default,
-and WP2's INTERFACES.md makes no thread-safety promise). Handlers run in worker threads, so they get a StoreProxy:
+and the Store API makes no thread-safety promise). Handlers run in worker threads, so they get a StoreProxy:
 every call is sent to the main thread, executed there, and the result (or exception) returned. Calls made on the
 main thread itself run directly.
 """

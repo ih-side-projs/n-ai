@@ -1,6 +1,6 @@
 # Subsystems
 
-Each subsystem corresponds to a work package in the overall specification.
+Each subsystem is one Python package (or, for SS-CORE, the top-level modules).
 
 | Subsystem | Package | Detail |
 |-----------|---------|--------|

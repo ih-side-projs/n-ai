@@ -34,12 +34,11 @@ Extras:
 
 ```bash
 pytest -q
-# 1403 passed, 8 skipped (some skip without a toolchain)
+# 1392 passed, 7 skipped (some skip without a toolchain)
 
 nai --help
 nai run --help
 nai bench --list
-python devswarm.py --help
 ```
 
 ## Configure the local model server
@@ -78,7 +77,7 @@ The build pipeline can run generated code in a container:
 
 ```bash
 nai run --plugin nai.build ...        # commands from job context
-python devswarm.py SPEC.md --docker python:3.12
+nai SPEC.md --docker python:3.12
 ```
 
 Docker mode is hardened: commands run in a named container with `--network none`

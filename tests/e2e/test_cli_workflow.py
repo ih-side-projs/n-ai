@@ -1,6 +1,6 @@
 """Pass 9: full CLI workflow against the scripted model server.
 
-The v1 CLI is exercised as a real subprocess (both supported entry points),
+The v1 CLI is exercised as a real subprocess (`python -m nai`),
 and the integrated `nai doctor` CLI is smoke-tested from a clean working dir.
 """
 from __future__ import annotations
@@ -18,7 +18,6 @@ from tests.core.conftest import ROOT
 
 ENTRYPOINTS = {
     "python -m nai": [sys.executable, "-m", "nai"],
-    "devswarm.py": [sys.executable, str(ROOT / "devswarm.py")],
 }
 
 

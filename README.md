@@ -5,7 +5,7 @@
 [![CI](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1403%20passed-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1392%20passed-brightgreen.svg)](#testing)
 
 `nai` turns a rough project brief into a layered specification and then into a
 tested codebase, using only local models. Python owns control flow, checks and
@@ -136,7 +136,6 @@ Console scripts after installation:
 | `nai project create NAME` | create a Store-backed project (`--output-dir`, `--brief`, `--language`, `--json`) |
 | `nai languages` | supported languages plus toolchain probes on this machine, a Docker image and named workers |
 | `nai doctor` / `nai --doctor` | operability self-check: DB + migrations, model server, output root, per-language toolchains, package data (`--offline`, `--strict`, `--worker NAME=PATH`) |
-| `python devswarm.py SPEC.md` | original v1 entry point |
 
 Detailed flags: [CLI reference](docs/cli-reference.md).
 
@@ -269,11 +268,11 @@ kept) and extraction rejects absolute paths, `..`, links and devices. See
 
 ## Testing
 
-The repository ships the integrated test suites of every work package. Tests use
+Every subsystem ships its own test suite. Tests use
 a scripted stub model server — no GPU, no real model and no network are needed.
 
 ```bash
-pytest -q                      # all tests (1403 passed, 8 skipped)
+pytest -q                      # all tests (1392 passed, 7 skipped)
 pytest tests/spec/ -q          # one subsystem
 pytest -k 'CORE2 or STO3' -q   # by requirement ID
 ```
