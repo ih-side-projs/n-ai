@@ -55,6 +55,7 @@ include = ["nai*"]
 "nai.store" = ["migrations/*.sql"]
 "nai.langs.knowledge" = ["*/*.md"]
 "nai.langs.vendor" = ["*.h"]
+"nai.docs" = ["templates/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

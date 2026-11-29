@@ -167,6 +167,19 @@ class PythonAdapter:
 
         return stubs.extract_stub_signatures(source)
 
+    # -- optional unit-docs hooks (not part of the LanguageAdapter protocol) ---
+    def public_interface(self, source: str, symbol: str | None = None) -> str:
+        """Public surface only (unit-docs interface blocks); see nai.langs.pyinterface."""
+        from . import pyinterface
+
+        return pyinterface.public_interface(source, symbol)
+
+    def symbol_source(self, source: str, symbol: str) -> str | None:
+        """Source of one ``Class``/``Class.method``/function (unit-docs code pointers)."""
+        from . import pyinterface
+
+        return pyinterface.symbol_source(source, symbol)
+
     # -- commands ----------------------------------------------------------
     def setup_commands(
         self, project: dict[str, Any], workspace_root: Path

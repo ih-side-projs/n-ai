@@ -113,6 +113,36 @@ to argv templates, `nai-worker doctor` checks the config, toolchain and server
 handshake, and `nai-worker run` claims and runs tasks. See
 [Remote workers](subsystems/remote-workers.md).
 
+## `nai docs` — unit docs
+
+```
+nai docs [--repo DIR] [--root DIR] scaffold ID --level project|application|component --title T
+                                            [--parent ID] [--code PTR]... [--test PTR]... [--language L]
+nai docs check [--json] [--strict] [--fast] [-v]
+nai docs index [--check]
+nai docs pack UNIT [--changing-interface] [--with-code] [--job-kind K] [--json | --table]
+nai docs show POINTER|UNIT
+nai docs stale [--json]
+nai docs ack UNIT... | --all
+nai docs sync [UNIT...]
+```
+
+Per-unit docs (`functional.md`, `design.md`, `interface.md`, optional `decisions.md`) live in a
+spec tree that mirrors the unit tree: `docs/units/` for N-AI itself, `specs/` in a project. A
+pointer is `path`, `glob/**`, or `path::Symbol` / `path::Class.method`.
+
+- `check` validates frontmatter, prose caps, links, code pointers, generated interface blocks,
+  `uses` against Python imports, requirement IDs, staleness and `INDEX.md`. It exits 1 on
+  errors (and on warnings with `--strict`). It runs in CI and as the `unit-docs` doctor check.
+- `pack` prints a unit's context pack under the loading rule, with a token table on stderr.
+  It exits 1 when the pack exceeds `max_pack_tokens`.
+- `sync` regenerates interface blocks from code; `ack` records doc and code hashes once the docs
+  are accurate; `stale` lists docs whose text or code changed since.
+- Limits (prose caps, block sizes, pack size) and requirement-ID prefixes are configured in
+  `<docs root>/nai-docs.toml`.
+
+See [the unit docs design](design/unit-docs.md).
+
 ## `nai service` — background service
 
 ```

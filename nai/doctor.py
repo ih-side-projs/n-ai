@@ -31,14 +31,14 @@ from types import SimpleNamespace
 MODULES = (
     "nai.cli", "nai.consult", "nai.structured", "nai.store", "nai.sched.runner",
     "nai.spec.plugin", "nai.build.plugin", "nai.tools.registry", "nai.web.app",
-    "nai.eval.harness", "nai.service.daemon", "nai.remote.server", "nai.remote.worker",
+    "nai.eval.harness", "nai.service.daemon", "nai.remote.server", "nai.remote.worker", "nai.docs.check",
 )
 EXPECTED_SUBCOMMANDS = ("run", "mcp", "bench", "service", "doctor", "project", "languages", "where", "relocate",
-                        "worker", "remote")
+                        "worker", "remote", "docs")
 PACKAGE_GLOBS = (
     "prompts/*.txt", "web/templates/*.html", "web/static/*.css", "web/static/*.js",
     "spec/prompts/*.txt", "spec/schemas/*.json", "build/prompts/*.txt", "store/migrations/*.sql",
-    "langs/knowledge/*/*.md", "langs/vendor/*.h",
+    "langs/knowledge/*/*.md", "langs/vendor/*.h", "docs/templates/*.md",
 )
 REQUIRED_TEMPLATES = (
     "base.html", "projects.html", "project.html", "node.html", "node_edit.html",
@@ -506,6 +506,26 @@ def check_store() -> CheckResult:
     return CheckResult("store-migrations", True, "temp SQLite store created and migrated")
 
 
+def check_unit_docs() -> CheckResult:
+    """Run `nai docs check` on the current repository's unit docs, if it has any (advisory when absent)."""
+    try:
+        from .docs import check as docs_check
+        from .docs import tree as docs_tree
+    except Exception as exc:  # noqa: BLE001 - reported as a failed check
+        return CheckResult("unit-docs", False, f"cannot import nai.docs: {type(exc).__name__}: {exc}")
+    repo = docs_tree.repo_root_for(Path.cwd())
+    root = docs_tree.find_docs_root(repo)
+    if root is None:
+        return CheckResult("unit-docs", True, "no unit docs in this repository (docs/units or specs)")
+    findings = docs_check.check(docs_tree.load(repo, root))
+    counts = docs_check.summarize(findings)
+    first = next((f for f in findings if f.level == "error"), None) or next(
+        (f for f in findings if f.level == "warning"), None)
+    detail = f"{root}: {counts['error']} errors, {counts['warning']} warnings" + (
+        f"; first: {first.where}: {first.message}" if first else "")
+    return CheckResult("unit-docs", counts["error"] == 0, detail, warning=counts["warning"] > 0 and not counts["error"])
+
+
 def check_tool_registry() -> CheckResult:
     """Check tool registry."""
     tools = importlib.import_module("nai.tools")
@@ -545,6 +565,7 @@ def _build_checks(
         ("execution-target", check_execution_target),
         ("store-migrations", check_store),
         ("tool-registry", check_tool_registry),
+        ("unit-docs", check_unit_docs),
     )
 
 

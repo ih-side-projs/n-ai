@@ -42,10 +42,13 @@ jobs:
       - name: Type check (mypy on adapters, remote workers and the service)
         run: |
           python -m pip install mypy
-          mypy nai/langs nai/remote nai/service nai/doctor.py nai/gitcp.py nai/paths.py
+          mypy nai/langs nai/remote nai/service nai/docs nai/doctor.py nai/gitcp.py nai/paths.py
 
       - name: Operability self-check (offline)
         run: python -m nai doctor --offline
+
+      - name: Unit docs check
+        run: python -m nai docs check
 
       - name: Test suite
         run: pytest -q
@@ -316,6 +319,10 @@ jobs:
           assert list((root / 'build' / 'prompts').glob('*.txt'))
           assert list((root / 'langs' / 'knowledge').glob('*/*.md'))
           assert list((root / 'langs' / 'vendor').glob('*.h'))
+          assert sorted(p.name for p in (root / 'docs' / 'templates').glob('*.md')) == [
+              'decisions.md', 'design.md', 'functional.md', 'interface.md']
+          from nai.docs.ops import _template
+          assert 'nai:todo' in _template('functional')
           assert (root / 'web' / 'templates' / 'base.html').exists()
           from nai.store import Store
           import tempfile

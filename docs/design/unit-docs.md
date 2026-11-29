@@ -535,8 +535,9 @@ All three are bounded and testable with the existing e2e contract test
 
 1. **Ancestors** (root first): `functional.md` and `design.md`.
    - Also an ancestor's `interface.md`, but only when U *crosses* its boundary, defined
-     mechanically: U's `uses` (or its contract slice's provides/consumes) names something
-     declared in that ancestor's interface block.
+     mechanically: a unit U talks to (its `uses`, plus its callers when its interface is
+     changing) lies outside that ancestor's subtree. (Phase 2 implemented this simpler,
+     checkable form instead of matching names in the ancestor's interface block.)
 2. **U itself**: `functional.md` (with requirements), `design.md`, `interface.md` and
    `decisions.md`.
 3. **Callees** (units in U's `uses`): `interface.md` only.

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Unit docs tooling (phase 2)
+
+- New `nai docs` command and `nai.docs` package (design: `docs/design/unit-docs.md`): `scaffold`, `check`, `index`, `pack`, `show`, `stale`, `ack` and `sync` for per-unit `functional.md` / `design.md` / `interface.md` / `decisions.md` docs with TOML frontmatter (`+++`), kept in a spec tree that mirrors the unit tree (`docs/units/` or `specs/`).
+- `check` covers structure (one project, level nesting, directories mirroring the tree, consistent ids), strict frontmatter (unknown keys, size and list limits), prose caps per level and doc type, machine-block size limits, leftover scaffold placeholders, broken or escaping links, confined code pointers (no `..`, absolute paths or symlink escapes), interface blocks regenerated and compared with code, `uses` against the unit's Python imports, requirement IDs defined once (and, when configured, every referenced ID defined), staleness against acknowledged doc/code hashes, and an up-to-date generated `INDEX.md`. It runs in CI and as the `unit-docs` `nai doctor` check.
+- Interface blocks (`nai-interface kind=...`): `python-api` (public surface via a new optional adapter hook), `json-schema`, `cli` (argparse), `http-routes` (FastAPI), `job-kinds` (scheduler plugins), `sql-schema` and authored `contract` blocks. Extractors that import code only accept N-AI's own installed modules, so a repo's docs can never make N-AI import or run that repo's code.
+- `pack` assembles a unit's context pack under the loading rule (ancestors' functional/design, the unit's own docs, callees' interfaces, callers' only when its interface changes, shared entities, the language knowledge pack, code on request) with repo content wrapped as escaped `NAI-DATA` sections, and prints a token table.
+- Optional `LanguageAdapter` hooks `public_interface` and `symbol_source` (Python: `nai/langs/pyinterface.py`), kept out of the runtime-checkable protocol so other adapters stay valid.
+- `nai/docs/templates/*.md` ship as package data; new offline `tests/test_package_data.py` checks every tracked non-Python file under `nai/` is covered by package-data, and the CI wheel job loads the templates from the clean venv. CI type-checks `nai/docs`.
+
 ### Legacy removal (phase 1)
 
 - Removed the `devswarm.py` wrapper. The v1 single-spec build is unchanged and runs as `nai SPEC.md -w DIR` or `python -m nai SPEC.md ...`; the S1–S6 scenarios and the CLI workflow tests now run through `python -m nai` only. Removed a test that compared prompts against a long-gone `/mnt/user-data/uploads/devswarm.py` (it always skipped).

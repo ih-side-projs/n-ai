@@ -43,6 +43,9 @@ try:
 
     register_subcommand("worker", _worker_cli)
     register_subcommand("remote", _remote_cli)
+    from .docs.cli import docs_main as _docs_main
+
+    register_subcommand("docs", _docs_main)
 except Exception as _exc:
     _SUBCOMMAND_IMPORT_ERRORS["service/mcp/bench/doctor"] = f"{type(_exc).__name__}: {_exc}"
 

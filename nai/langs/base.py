@@ -92,6 +92,13 @@ class ToolCheck:
     fallback: tuple[str, ...] = ()
 
 
+# Optional hooks (deliberately NOT protocol members, so isinstance checks keep passing for adapters
+# that lack them; callers use getattr):
+#   public_interface(source, symbol=None) -> str   public surface for unit-docs interface blocks
+#   symbol_source(source, symbol) -> str | None     one symbol's source for unit-docs code pointers
+# Python implements both (nai/langs/pyinterface.py); others fall back to extract_signatures / whole files.
+
+
 @runtime_checkable
 class LanguageAdapter(Protocol):
     """Everything the pipeline needs to know about one language."""
