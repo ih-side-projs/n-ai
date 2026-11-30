@@ -145,9 +145,9 @@ def test_jobs_delegates_classification_to_the_adapter():
     """jobs.py no longer matches Python syntax/import strings itself."""
     import nai.build.jobs as jobs
 
-    source = Path(jobs.__file__).read_text(encoding="utf-8")
+    sources = [path.read_text(encoding="utf-8") for path in sorted(Path(jobs.__file__).parent.glob("*.py"))]
     for needle in ("SyntaxError", "IndentationError", "No module named"):
-        assert needle not in source, f"jobs.py still hard-codes {needle!r}"
+        assert all(needle not in source for source in sources), f"jobs.py still hard-codes {needle!r}"
 
 
 def test_gate_owns_zero_test_detection():
