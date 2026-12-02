@@ -54,8 +54,8 @@ nav:
       - Execution: subsystems/execution.md
       - Remote workers: subsystems/remote-workers.md
   - Design proposals:
-      - Unit docs (Phase 0): design/unit-docs.md
+      - Unit docs: design/unit-docs.md
   - Reference:
-      - Overall specification: specification.md
+      - Unit docs index (N-AI's specification): units/INDEX.md
       - Troubleshooting: troubleshooting.md
       - FAQ: faq.md

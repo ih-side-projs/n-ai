@@ -37,7 +37,31 @@ def test_runner_pack_includes_its_own_docs(demo_tree):
 
 def test_runner_pack_includes_callee_interface(demo_tree):
     p = pack.build(demo_tree, "demo.app.runner")
-    assert "Uses demo.app.core — interface" in _titles(p)
+    assert "Uses demo.app.core — interface (narrowed)" in _titles(p)
+    full = pack.build(demo_tree, "demo.app.runner", full_neighbours=True)
+    assert "Uses demo.app.core — interface" in _titles(full)
+
+
+def test_neighbour_interface_is_narrowed_to_imported_symbols(demo_tree):
+    # The fixture's pkg/app.py does `from pkg.core import normalize`: normalize stays, Counter is dropped.
+    narrowed = _section(pack.build(demo_tree, "demo.app.runner"), "Uses demo.app.core — interface (narrowed)")
+    assert narrowed is not None
+    assert "def normalize" in narrowed.text
+    assert "class Counter" not in narrowed.text
+    assert "1 of 2 symbols" in narrowed.text and "--full-neighbours" in narrowed.text
+    full = _section(pack.build(demo_tree, "demo.app.runner", full_neighbours=True), "Uses demo.app.core — interface")
+    assert full is not None and "class Counter" in full.text
+
+
+def test_narrow_python_block_handles_modules_symbols_and_reexports():
+    body = ("# a/x.py\ndef f(): ...\n\n@property\ndef g(): ...\n    # doc\n\nclass C:\n    def m(self): ...\n"
+            "\n# a/y.py::K\nclass K:\n    ...\n\n# a/__init__.py\n# re-exports: C, f, Z")
+    text, kept, total = pack.narrow_python_block(body, {"a/x.py": {"g"}, "a/y.py": None, "a/__init__.py": {"Z"}})
+    assert "@property\ndef g(): ...\n    # doc" in text and "def f" not in text and "class C" not in text
+    assert "# a/y.py::K\nclass K:" in text                    # whole-module import keeps the section
+    assert "# re-exports: Z" in text
+    assert (kept, total) == (3, 5)
+    assert pack.narrow_python_block(body, {})[0] == ""
 
 
 def test_runner_pack_excludes_sibling_functional_and_design(demo_tree):

@@ -155,3 +155,12 @@ def test_python_adapter_hooks_delegate() -> None:
 @pytest.mark.parametrize("src", ["", "x = 1", "import os"])
 def test_public_interface_no_defs_is_empty(src: str) -> None:
     assert pyinterface.public_interface(src) == ""
+
+
+def test_facade_module_lists_its_reexports():
+    from nai.langs.pyinterface import public_interface
+
+    facade = "from .store import Store, _private\nfrom .errors import StoreError as StoreError\n"
+    assert public_interface(facade) == "# re-exports: Store, StoreError"
+    with_all = "from .a import X, Y\n__all__ = ['X', 'Z', '_hidden']\n\n\ndef Z():\n    pass\n"
+    assert public_interface(with_all).splitlines()[-1] == "# re-exports: X"

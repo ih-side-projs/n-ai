@@ -540,7 +540,11 @@ All three are bounded and testable with the existing e2e contract test
      checkable form instead of matching names in the ancestor's interface block.)
 2. **U itself**: `functional.md` (with requirements), `design.md`, `interface.md` and
    `decisions.md`.
-3. **Callees** (units in U's `uses`): `interface.md` only.
+3. **Callees** (units in U's `uses`): `interface.md` only, narrowed to what U actually imports: their
+   `python-api` blocks keep only the sections and symbols U imports (whole sections for whole-module
+   imports), other block kinds are left out with a note, and `--full-neighbours` restores the full docs.
+   (Added in Phase 4: full neighbour interfaces made the median N-AI pack 8.1k and the largest 22.8k
+   tokens; narrowed, they are 6.1k and 12.4k.)
 4. **Callers** (units whose `uses` contain U): `interface.md` only, and only with
    `--changing-interface`.
 5. **Shared entities** U touches, from the nearest contract block that declares them.

@@ -92,7 +92,32 @@ def public_interface(source: str, symbol: str | None = None) -> str:
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and _public(node.name):
             out.append(_render(node))
+    exports = _reexports(tree, {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef,
+                                                                             ast.ClassDef))})
+    if exports:
+        out.append([f"# re-exports: {', '.join(exports)}"])
     return "\n\n".join("\n".join(lines) for lines in out)
+
+
+def _reexports(tree: ast.Module, defined: set[str]) -> list[str]:
+    """Public names a module re-exports: its literal ``__all__`` (minus local defs), else its module-level
+    ``from x import name`` bindings. Facade modules (package ``__init__``) are interfaces too."""
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            try:
+                declared = ast.literal_eval(node.value)
+            except ValueError:
+                break
+            if isinstance(declared, (list, tuple)):
+                return sorted(str(n) for n in declared if str(n) not in defined and _public(str(n)))
+    bound_names: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module != "__future__":
+            for alias in node.names:
+                bound = alias.asname or alias.name
+                if alias.name != "*" and _public(bound) and not bound.startswith("_"):
+                    bound_names.add(bound)
+    return sorted(bound_names - defined)
 
 
 def symbol_source(source: str, symbol: str) -> str | None:

@@ -287,3 +287,28 @@ def test_check_json_shape(demo_tree):
     findings = checks.check(demo_tree)
     payload = {"counts": checks.summarize(findings), "findings": [f.to_dict() for f in findings]}
     assert json.loads(json.dumps(payload))["counts"]["error"] == 0
+
+
+def test_decision_id_in_decisions_doc_counts_as_defined(demo_repo, demo_docs, reload_tree):
+    from nai.docs import frontmatter
+
+    write_config(demo_docs, REQ_CONFIG.replace('"R"', '"R", "D"') if '"R"' in REQ_CONFIG else REQ_CONFIG)
+    core = demo_repo / "pkg" / "core.py"
+    core.write_text(core.read_text(encoding="utf-8") + "\n\n# D9\n", encoding="utf-8")
+    meta = {"format_version": 1, "id": "demo", "parent": "", "level": "project", "doc": "decisions", "status": "reviewed"}
+    (demo_docs / "decisions.md").write_text(
+        frontmatter.render(meta) + "\n# Decisions\n\n- **D9** Structured output falls back to validate-and-repair.\n",
+        encoding="utf-8")
+    messages = _messages(findings_for(reload_tree()))
+    assert not any("D9" in m for m in messages), messages
+
+
+def test_from_package_import_submodule_depends_on_the_submodule_only(tmp_path):
+    from nai.docs.check import _imported_modules
+
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "__init__.py").write_text("VALUE = 1\n")
+    (tmp_path / "pkg" / "layout.py").write_text("")
+    assert _imported_modules("from pkg import layout\n", "x.py", tmp_path) == {"pkg.layout"}
+    assert _imported_modules("from pkg import VALUE\n", "x.py", tmp_path) == {"pkg"}
+    assert _imported_modules("from pkg import layout, VALUE\n", "x.py", tmp_path) == {"pkg", "pkg.layout"}

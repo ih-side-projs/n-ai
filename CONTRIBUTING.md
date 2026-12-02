@@ -34,9 +34,16 @@ nai/                 package source (one folder per subsystem)
   tools/             registry, sandbox, MCP server, families
   web/               FastAPI app, templates, static assets
   eval/              benchmarks, harness, reports, stub server
+  exec/ remote/      execution seam, remote build workers
+  langs/             language adapters and knowledge packs
+  service/ docs/     supervisor, unit-docs tooling
 tests/               integrated tests, grouped by subsystem
 docs/                documentation
+docs/units/          N-AI's own unit docs (spec content; see AGENTS.md)
 ```
+
+Start from `docs/units/INDEX.md` and `nai docs pack <unit-id>` rather than reading
+whole directories; [AGENTS.md](AGENTS.md) describes the loading rule.
 
 ## How to contribute
 
@@ -60,7 +67,11 @@ What we look for:
 
 - Tests are deterministic and require no network or real model.
 - Requirement IDs (e.g. `CORE-2`, `STO-3`, `X9`) are referenced in comments or
-  test names where relevant.
+  test names where relevant. Each ID is defined once, in the owning unit's
+  `docs/units/.../functional.md` (decisions such as `D9` in a `decisions.md`);
+  `nai docs check` fails on a reference to an undefined ID.
+- Code changes that alter a unit's interface or behaviour update its unit docs:
+  `nai docs sync <unit>`, edit the prose, `nai docs ack <unit>`, `nai docs index`.
 - Prompts live in versioned `*.txt` files, not inline strings (X10).
 - New tools follow the registry contract: type hints, docstring, returns a string;
   errors start with `ERROR:` (X3).
@@ -105,7 +116,8 @@ changes elsewhere.
 
 ## Adding documentation
 
-Documentation lives in `docs/`. Update the relevant page and add it to
+Spec content (what each unit does, how, and its interface) lives in the unit docs
+under `docs/units/`; user guides live in the rest of `docs/`. Update the relevant page and add it to
 `mkdocs.yml` navigation if you create a new file. Keep the README as the short
 entry point and put detail in `docs/`.
 

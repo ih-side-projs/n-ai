@@ -4,7 +4,7 @@ The evaluation harness and benchmark specs for nai (N-AI).
 
 ## Overview
 
-This package implements **SS-EVAL** (Section 13 of the overall specification):
+This package implements **SS-EVAL** (unit `nai.app.eval` in `docs/units/app/eval/`):
 
 - **EVAL-1**: Benchmark specs — graded sizes, archetypes (library, cli, web_service, data_pipeline, ai_feature)
 - **EVAL-2**: Stub model server — deterministic OpenAI-compatible server for testing

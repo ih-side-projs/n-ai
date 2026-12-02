@@ -41,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     pk.add_argument("--changing-interface", action="store_true", help="Also load callers' interfaces")
     pk.add_argument("--with-code", action="store_true", help="Include the unit's code_paths source")
     pk.add_argument("--job-kind", default="implement", help="Knowledge-pack sections for this job kind")
+    pk.add_argument("--full-neighbours", action="store_true",
+                    help="Include used units' whole interfaces, not only the symbols this unit imports")
     pk.add_argument("--json", action="store_true", help="Print the section/token breakdown as JSON only")
     pk.add_argument("--table", action="store_true", help="Print only the token table")
 
@@ -148,7 +150,7 @@ def _dispatch(args: argparse.Namespace) -> int:
 
     if args.action == "pack":
         p = pack.build(t, args.unit, changing_interface=args.changing_interface, with_code=args.with_code,
-                       job_kind=args.job_kind or None)
+                       job_kind=args.job_kind or None, full_neighbours=args.full_neighbours)
         if args.json:
             print(json.dumps(p.to_dict(), indent=1))
         elif args.table:
@@ -198,8 +200,16 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
 
     if args.action == "sync":
-        changed = [u.id for u in _select(t, args.units, False) if ops.sync_unit(t, u)]
+        changed: list[str] = []
+        sync_failed: list[str] = []
+        for unit in _select(t, args.units, False):
+            try:
+                if ops.sync_unit(t, unit):
+                    changed.append(unit.id)
+            except DocsError as exc:
+                sync_failed.append(unit.id)
+                print(f"ERROR   {unit.id}: {exc}", file=sys.stderr)
         print("updated: " + ", ".join(changed) if changed else "interface blocks are up to date")
-        return 0
+        return 1 if sync_failed else 0
 
     raise DocsError(f"unknown action {args.action}")

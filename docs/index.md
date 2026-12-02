@@ -17,7 +17,7 @@ specification and then into a tested codebase using locally served LLMs.
 - [Service / daemon](service.md) — run web + runner as a managed service
 - [API reference](api-reference.md) — public Python interfaces
 - [Subsystems](subsystems/index.md) — one page per subsystem
-- [Overall specification](specification.md) — requirement IDs and design rules
+- [Unit docs](units/INDEX.md) — N-AI's specification: requirement IDs, rules and interfaces per unit
 
 ## Contributing and operations
 
@@ -37,4 +37,4 @@ specification and then into a tested codebase using locally served LLMs.
 | X8 | Every subsystem has tests using a stub model server |
 | X9 | Size limits are configuration, not constants |
 
-See the [full specification](specification.md) for all requirement IDs.
+Each rule and requirement ID is defined once, in the [unit docs](units/INDEX.md).

@@ -190,7 +190,9 @@ def _module_candidates(root: Path, module: str) -> list[str]:
     return [p for p in (f"{base}.py", f"{base}/__init__.py") if (root / p).is_file()]
 
 
-def _imported_modules(source: str, rel: str) -> set[str]:
+def _imported_modules(source: str, rel: str, root: Path | None = None) -> set[str]:
+    """Modules a file depends on. ``from pkg import name`` means ``pkg.name`` when that is a module file,
+    and ``pkg`` itself otherwise (so ``from nai import layout`` depends on nai.layout, not on nai/__init__)."""
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -208,10 +210,65 @@ def _imported_modules(source: str, rel: str) -> set[str]:
                 mod = ".".join(parts + ([node.module] if node.module else []))
             else:
                 mod = node.module or ""
-            if mod:
+            if not mod:
+                continue
+            attrs = False
+            for a in node.names:
+                sub = f"{mod}.{a.name}"
+                if root is not None and _module_candidates(root, sub):
+                    found.add(sub)
+                elif root is None:
+                    found.add(sub)
+                    attrs = True
+                else:
+                    attrs = True
+            if attrs or root is None:
                 found.add(mod)
-                found.update(f"{mod}.{a.name}" for a in node.names)
     return found
+
+
+def import_edges(source: str, rel: str, root: Path) -> dict[str, set[str] | None]:
+    """File-level import edges of one Python file: ``{imported file: names}``.
+
+    ``names`` is None when the whole module is imported (``import x``, or ``from pkg import module``), else the
+    set of names taken from it (``from x import a, b``). Only files under *root* are returned."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return {}
+    package = rel[:-3].replace("/", ".")
+    package = package.rsplit(".", 1)[0] if not rel.endswith("/__init__.py") else package[: -len(".__init__")]
+    edges: dict[str, set[str] | None] = {}
+
+    def add(module: str, name: str | None) -> None:
+        for cand in _module_candidates(root, module):
+            current = edges.get(cand, set())
+            if name is None or current is None:
+                edges[cand] = None
+            else:
+                current.add(name)
+                edges[cand] = current
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                add(alias.name, None)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                parts = package.split(".") if package else []
+                parts = parts[: len(parts) - (node.level - 1)] if node.level > 1 else parts
+                mod = ".".join(parts + ([node.module] if node.module else []))
+            else:
+                mod = node.module or ""
+            if not mod:
+                continue
+            for alias in node.names:
+                sub = f"{mod}.{alias.name}"
+                if _module_candidates(root, sub):
+                    add(sub, None)
+                else:
+                    add(mod, alias.name)
+    return edges
 
 
 def _check_uses_imports(tree: DocTree) -> list[Finding]:
@@ -237,7 +294,8 @@ def _check_uses_imports(tree: DocTree) -> list[Finding]:
         for rel in files:
             if not rel.endswith(".py"):
                 continue
-            for module in sorted(_imported_modules((root / rel).read_text(encoding="utf-8", errors="replace"), rel)):
+            for module in sorted(_imported_modules((root / rel).read_text(encoding="utf-8", errors="replace"), rel,
+                                                   root)):
                 for candidate in _module_candidates(root, module):
                     unit_owners = owners.get(candidate, set())
                     if unit_owners and not unit_owners & allowed:
@@ -250,11 +308,18 @@ def _check_uses_imports(tree: DocTree) -> list[Finding]:
 
 # ----------------------------------------------------------------------------- requirements
 def defined_requirements(tree: DocTree) -> dict[str, list[str]]:
-    """Requirement id -> units defining it (more than one is an error)."""
+    """Requirement or decision id -> units defining it (more than one is an error).
+
+    Requirements come from ``functional.md``'s ``## Requirements`` section; decisions (for example closed
+    design decisions such as ``D9``) from ``- **ID** ...`` items in ``decisions.md``."""
     defined: dict[str, list[str]] = {}
     for unit in tree.walk():
         if unit.functional:
             for rid, _text in markdown.requirements(unit.functional.body):
+                defined.setdefault(rid, []).append(unit.id)
+        decisions = unit.docs.get("decisions")
+        if decisions:
+            for rid, _text in markdown.decision_ids(decisions.body):
                 defined.setdefault(rid, []).append(unit.id)
     return defined
 

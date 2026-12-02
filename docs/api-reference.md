@@ -167,6 +167,6 @@ reason. See [Remote workers](subsystems/remote-workers.md).
 ## Requirement IDs
 
 Requirement IDs (`CORE-2`, `STO-3`, `SCH-7`, `SPEC-3`, `BLD-1`, `TLS-1`,
-`WEB-4`, `EVAL-6`, `X9`, …) are stable. See the
-[overall specification](specification.md) and grep the source/tests for an ID
-to find its implementation and coverage.
+`WEB-4`, `EVAL-6`, `X9`, …) are stable. Each is defined once, in the owning unit's
+`functional.md` under [`docs/units/`](units/INDEX.md); grep the source and tests for an
+ID to find its implementation and coverage. `nai docs check` fails on undefined IDs.

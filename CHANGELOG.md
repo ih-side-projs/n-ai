@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### N-AI's own unit docs; overall specification retired (phase 4)
+
+- `docs/units/` now holds N-AI's specification as 38 units: the project `nai`, the application `nai.app`, and 36 components and sub-components (core, store, sched, spec, build, langs, exec, remote, tools, web, service, eval, docs). Each has functional, design and interface docs (some also decisions), with interface blocks generated from code (Python API, CLI, HTTP routes, job kinds, SQL schema per owning table, JSON schemas), `uses` taken from the import graph, and a generated `INDEX.md`. Component docs were drafted by subagents from the code and are marked `unreviewed` until the owner reviews them.
+- Every requirement and decision ID referenced in `nai/` or `tests/` (STO-, SCH-, SPEC-, BLD-, TENV-, ESC-, TLS-, WEB-, EVAL-, CORE-, X1-X10, D2-D9, plus goals G1-G7) is defined exactly once in the unit that owns it. `docs/units/nai-docs.toml` turns on the coverage check, so CI fails on an undefined ID. IDs whose behaviour no longer exists (SPEC-9, EVAL-4/5, TLS-9, CORE-1) were not carried over.
+- Removed `nai (N-AI) Overall Specification.md` and `docs/specification.md`; README, `docs/index.md`, `docs/api-reference.md` and `mkdocs.yml` point to the unit docs. New `AGENTS.md` (the loading rule for coding agents) and a one-line `CLAUDE.md`; `CONTRIBUTING.md` explains where requirement IDs live.
+- `nai docs` improvements found while dogfooding:
+  - `pack` narrows used units' interfaces to the symbols the unit imports (`--full-neighbours` for the old behaviour). The median N-AI pack fell from 8.1k to 6.1k tokens and the largest from 22.8k to 12.4k; N-AI's `max_pack_tokens` is 13000.
+  - `sql-schema` blocks can name tables (`nai.store:Store#jobs,commands`).
+  - Facade modules list their re-exports; the import check counts `from pkg import module` as a dependency on the module, not the package.
+  - `sync` reports a failing unit and keeps going; `check` accepts decision IDs defined in `decisions.md`.
+
 ### Monolith split (phase 3)
 
 - Pure refactor, no behaviour change, so unit docs can point at unit-sized modules:

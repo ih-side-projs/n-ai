@@ -102,6 +102,16 @@ def requirements(body: str) -> list[tuple[str, str]]:
     return found
 
 
+def decision_ids(body: str) -> list[tuple[str, str]]:
+    """``(id, text)`` for every ``- **ID** text`` item anywhere in a decisions doc."""
+    found: list[tuple[str, str]] = []
+    for line in prose(body).splitlines():
+        m = _REQ_ITEM_RE.match(line)
+        if m:
+            found.append((m.group(1), m.group(2).strip()))
+    return found
+
+
 def links(body: str) -> list[str]:
     """Relative link targets (external URLs, mailto and in-page anchors are skipped)."""
     targets: list[str] = []

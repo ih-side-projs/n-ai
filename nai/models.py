@@ -1,4 +1,4 @@
-"""CORE-7: ModelProfile (section 4) and ModelClient: model id and sampling chosen by role, never hard-coded."""
+"""CORE-7: ModelProfile and ModelClient: model id and sampling chosen by role, never hard-coded."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace

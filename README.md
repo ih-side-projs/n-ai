@@ -5,7 +5,7 @@
 [![CI](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1661%20passed-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1669%20passed-brightgreen.svg)](#testing)
 
 `nai` turns a rough project brief into a layered specification and then into a
 tested codebase, using only local models. Python owns control flow, checks and
@@ -38,8 +38,9 @@ No project content ever leaves the machine.
 - **Deterministic control** — hashing, dependency ordering, size checks and
   traceability are plain Python with unit tests.
 
-See the [full specification](docs/specification.md) for the guiding principles
-and requirement IDs (CORE-1, STO-3, SCH-7, SPEC-3, ...).
+N-AI's own specification is its [unit docs](docs/units/INDEX.md): goals, the cross-cutting rules
+(X1–X10) and every requirement ID (STO-3, SCH-7, BLD-7, ...) live in the unit that owns them. Coding
+agents start from [AGENTS.md](AGENTS.md) and `nai docs pack <unit>`.
 
 ## Features
 
@@ -272,7 +273,7 @@ Every subsystem ships its own test suite. Tests use
 a scripted stub model server — no GPU, no real model and no network are needed.
 
 ```bash
-pytest -q                      # all tests (1661 passed, 7 skipped)
+pytest -q                      # all tests (1669 passed, 7 skipped)
 pytest tests/spec/ -q          # one subsystem
 pytest -k 'CORE2 or STO3' -q   # by requirement ID
 ```
@@ -291,7 +292,7 @@ Full documentation is in [`docs/`](docs/index.md):
 - [CLI reference](docs/cli-reference.md) · [API reference](docs/api-reference.md)
 - [Service / daemon](docs/service.md) · [Subsystems](docs/subsystems/index.md) · [Testing](docs/testing.md)
 - [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md)
-- [Overall specification](docs/specification.md)
+- [Unit docs](docs/units/INDEX.md) (N-AI's specification) · [AGENTS.md](AGENTS.md) · [Unit docs design](docs/design/unit-docs.md)
 
 ## Contributing
 

@@ -8,6 +8,7 @@ functional/design docs. Repo-derived text is wrapped as data (section 9.1).
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 
 from . import markdown, pointers
@@ -124,6 +125,129 @@ def _shared_entities(tree: DocTree, unit: Unit) -> Section | None:
     return Section("Shared entities", text, "docs", unit.id, "entities")
 
 
+_LABEL_RE = re.compile(r"^# (\S+?\.py)(?:::(\S+))?$")
+_ITEM_RE = re.compile(r"^(?:async def|def|class) (\w+)")
+
+
+def _items(section: list[str]) -> list[tuple[str, list[str]]]:
+    """Split one python-api section into top-level items: (name, lines). Decorators stay with their def."""
+    items: list[tuple[str, list[str]]] = []
+    pending: list[str] = []
+    for line in section:
+        if line.startswith("@"):
+            pending.append(line)
+            continue
+        m = _ITEM_RE.match(line)
+        if m:
+            items.append((m.group(1), pending + [line]))
+            pending = []
+        elif line.startswith("# re-exports:"):
+            items.append(("# re-exports", [line]))
+        elif items and line.strip():
+            items[-1][1].append(line)
+    return items
+
+
+def narrow_python_block(body: str, edges: dict[str, set[str] | None]) -> tuple[str, int, int]:
+    """Keep only the parts of a python-api block a unit imports: whole sections for whole-module imports,
+    else the named items. Returns (text, kept items, total items)."""
+    sections: list[tuple[str, str | None, list[str]]] = []
+    for line in body.splitlines():
+        m = _LABEL_RE.match(line)
+        if m:
+            sections.append((m.group(1), m.group(2), []))
+        elif sections:
+            sections[-1][2].append(line)
+    kept_text: list[str] = []
+    kept = total = 0
+    for path, symbol, lines in sections:
+        items = _items(lines)
+        total += len(items)
+        if path not in edges:
+            continue
+        names = edges[path]
+        if names is None or (symbol and symbol.split(".")[0] in names):
+            kept_lines = [ln for ln in lines if ln.strip()]
+            kept += len(items)
+        else:
+            if symbol:
+                continue
+            kept_lines = []
+            for name, item_lines in items:
+                if name == "# re-exports":
+                    exported = [n.strip() for n in item_lines[0].split(":", 1)[1].split(",")]
+                    hit = [n for n in exported if n in names]
+                    if hit:
+                        kept_lines.append(f"# re-exports: {', '.join(hit)}")
+                        kept += 1
+                elif name in names:
+                    kept_lines.extend(item_lines)
+                    kept += 1
+        if kept_lines:
+            label = f"# {path}" + (f"::{symbol}" if symbol else "")
+            kept_text.append("\n".join([label, *kept_lines]))
+    return "\n\n".join(kept_text), kept, total
+
+
+def _unit_edges(tree: DocTree, unit: Unit) -> dict[str, set[str] | None]:
+    """Merged file-level import edges of every Python file the unit owns."""
+    from .check import import_edges
+
+    merged: dict[str, set[str] | None] = {}
+    try:
+        files = pointers.files_of(tree.repo_root, unit.code_paths)
+    except DocsError:
+        return merged
+    for rel in files:
+        if not rel.endswith(".py"):
+            continue
+        source = (tree.repo_root / rel).read_text(encoding="utf-8", errors="replace")
+        for target, names in import_edges(source, rel, tree.repo_root).items():
+            current = merged.get(target, set())
+            if names is None or current is None:
+                merged[target] = None
+            else:
+                merged[target] = current | names
+    return merged
+
+
+def _narrowed_interface(tree: DocTree, unit: Unit, callee: Unit, edges: dict[str, set[str] | None]) -> Section | None:
+    """The callee's interface doc with python-api blocks narrowed to what *unit* imports; other block kinds
+    are summarised. Falls back to the full doc when the unit has no Python imports of the callee."""
+    doc = callee.interface
+    if doc is None:
+        return None
+    try:
+        blocks = markdown.machine_blocks(doc.body)
+    except DocsError:
+        blocks = []
+    callee_files = set()
+    try:
+        callee_files = set(pointers.files_of(tree.repo_root, callee.code_paths))
+    except DocsError:
+        pass
+    if not blocks or not (set(edges) & callee_files):
+        return _doc_section(callee, "interface", "Uses")
+    out, pos, kept_all, total_all, omitted = [], 0, 0, 0, 0
+    for block in blocks:
+        out.append(doc.body[pos:block.start])
+        pos = block.end
+        if block.kind == "python-api":
+            text, kept, total = narrow_python_block(block.body, edges)
+            kept_all, total_all = kept_all + kept, total_all + total
+            if text:
+                out.append(f'```nai-interface kind="python-api" narrowed="true"\n{text}\n```')
+        else:
+            omitted += 1
+    out.append(doc.body[pos:])
+    body = "".join(out).strip()
+    note = (f"(Narrowed to what `{unit.id}` imports: {kept_all} of {total_all} symbols"
+            + (f"; {omitted} other interface block(s) omitted" if omitted else "")
+            + f". Full interface: `nai docs pack {callee.id}` or `--full-neighbours`.)")
+    return Section(f"Uses {callee.id} — interface (narrowed)", body + "\n\n" + note, "docs", callee.id,
+                   "interface", doc.status)
+
+
 def language_of(tree: DocTree, unit: Unit) -> str | None:
     for candidate in [unit, *reversed(tree.ancestors(unit.id))]:
         lang = candidate.overrides.get("language")
@@ -133,7 +257,7 @@ def language_of(tree: DocTree, unit: Unit) -> str | None:
 
 
 def build(tree: DocTree, unit_id: str, *, changing_interface: bool = False, with_code: bool = False,
-          job_kind: str | None = "implement") -> Pack:
+          job_kind: str | None = "implement", full_neighbours: bool = False) -> Pack:
     unit = tree.units.get(unit_id)
     if unit is None:
         raise DocsError(f"unknown unit {unit_id!r}")
@@ -155,9 +279,13 @@ def build(tree: DocTree, unit_id: str, *, changing_interface: bool = False, with
         section = _doc_section(unit, kind, "Unit")
         if section:
             pack.sections.append(section)
+    edges = {} if full_neighbours else _unit_edges(tree, unit)
     for callee in sorted(unit.uses):
         if callee in tree.units:
-            section = _doc_section(tree.units[callee], "interface", "Uses")
+            if full_neighbours:
+                section = _doc_section(tree.units[callee], "interface", "Uses")
+            else:
+                section = _narrowed_interface(tree, unit, tree.units[callee], edges)
             if section:
                 pack.sections.append(section)
     for caller in callers:

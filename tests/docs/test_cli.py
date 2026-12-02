@@ -276,3 +276,19 @@ def test_parser_is_exported_for_documentation():
     parser = cli.build_parser()
     actions = parser._subparsers._group_actions[0].choices
     assert {"check", "pack", "show", "stale", "ack", "sync", "scaffold", "index"} <= set(actions)
+
+
+def test_sync_reports_a_failing_unit_and_keeps_going(demo_repo, demo_docs, capsys):
+    from nai.docs.cli import docs_main
+
+    core = demo_docs / "app" / "core" / "interface.md"
+    core.write_text(core.read_text().replace('kind="python-api"', 'kind="json-schema" target="missing/*.json"'))
+    runner_code = demo_repo / "pkg" / "app.py"
+    runner_code.write_text(runner_code.read_text() + "\n\ndef extra(x: int) -> int:\n    return x\n")
+    runner = demo_docs / "app" / "runner" / "interface.md"
+    runner.write_text(runner.read_text().replace("pkg/app.py::run", "pkg/app.py"))
+    rc = docs_main(["--repo", str(demo_repo), "sync"])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "demo.app.core" in captured.err
+    assert "updated: demo.app.runner" in captured.out      # a later unit was still synced

@@ -119,8 +119,8 @@ def test_requirements_parses_section() -> None:
 
 
 def test_requirements_ignores_non_bold_bad_ids_and_blocks() -> None:
-    body = "## Requirements\n- plain item\n- **bad id!** x\n- **9STO** y\n- **STO-9** real\n"
-    assert markdown.requirements(body) == [("STO-9", "real")]
+    body = "## Requirements\n- plain item\n- **bad id!** x\n- **9ABC** y\n- **ABC-9** real\n"
+    assert markdown.requirements(body) == [("ABC-9", "real")]
     assert markdown.requirements("## Requirements\n- **STO-3** one; two.\n") == [("STO-3", "one; two.")]
     blocked = '## Requirements\n- **A-1** real\n```nai-interface kind="cli"\n- **B-2** hidden\n```\n'
     assert markdown.requirements(blocked) == [("A-1", "real")]
@@ -146,3 +146,8 @@ def test_summary_skips_leading_noise_strips_emphasis_and_ignores_blocks() -> Non
     assert markdown.summary("No period here") == "No period here"
     body = '```nai-interface kind="cli"\nnot prose.\n```\n\nReal summary here. Later.'
     assert markdown.summary(body) == "Real summary here."
+
+
+def test_decision_ids_are_read_from_any_section():
+    body = "# Decisions\n\n- **D9** Structured output falls back to validate-and-repair.\n\n## Older\n- **DEC-a-1** x\n"
+    assert markdown.decision_ids(body) == [("D9", "Structured output falls back to validate-and-repair."), ("DEC-a-1", "x")]

@@ -223,3 +223,21 @@ def _dummy_unit():
 def test_generate_strips_trailing_newlines():
     block = _block("contract", body='{"a": 1}\n\n')
     assert extract.generate(block, _dummy_unit(), Path(".")) == '{"a": 1}'
+
+
+def test_sql_schema_table_filter():
+    from pathlib import Path
+
+    from nai.docs import extract
+    from nai.docs.markdown import MachineBlock
+    from nai.docs.model import DocsError, Unit
+
+    unit = Unit("x", "", "component", Path("."))
+    out = extract.generate(MachineBlock("sql-schema", "nai.store:Store#workers", "", 0, 0), unit, Path("."))
+    assert "CREATE TABLE workers" in out
+    assert "CREATE TABLE projects" not in out and "CREATE TABLE remote_tasks" not in out
+    import pytest
+    with pytest.raises(DocsError, match="no such tables"):
+        extract.generate(MachineBlock("sql-schema", "nai.store:Store#nope", "", 0, 0), unit, Path("."))
+    with pytest.raises(DocsError, match="invalid table names"):
+        extract.generate(MachineBlock("sql-schema", "nai.store:Store#a;drop", "", 0, 0), unit, Path("."))

@@ -6,7 +6,7 @@ Two trust classes:
   are safe for any repo.
 * ``cli``, ``http-routes``, ``job-kinds`` and ``sql-schema`` must import (and call) code. They are
   allowed **only for modules of N-AI's own installed package** (``nai.*``), never for a target a repo
-  names, so a repo's docs cannot make N-AI execute that repo's code (section 9).
+  names, so a repo's docs cannot make N-AI execute that repo's code (docs/design/unit-docs.md, section 9).
 
 ``contract`` blocks are authored (generated projects) and validated, not regenerated.
 """
@@ -250,10 +250,18 @@ def job_kinds(block: MachineBlock, unit: Unit, root: Path) -> str:
 
 # ----------------------------------------------------------------------------- sql-schema
 def sql_schema(block: MachineBlock, unit: Unit, root: Path) -> str:
-    """Schema of a database created by a trusted factory (e.g. ``nai.store:Store``) in a temp dir."""
+    """Schema of a database created by a trusted factory (e.g. ``nai.store:Store``) in a temp dir.
+
+    ``target="nai.store:Store#projects,nodes"`` restricts the block to those tables (and their indexes and
+    triggers), so each unit can carry the schema of the tables it owns."""
     if not block.target:
-        raise DocsError("sql-schema block needs target=\"nai.module:Factory\"")
-    factory = _trusted_callable(block.target)
+        raise DocsError("sql-schema block needs target=\"nai.module:Factory[#table,table]\"")
+    target, _, table_list = block.target.partition("#")
+    tables = [t.strip() for t in table_list.split(",") if t.strip()] if table_list else []
+    bad = [t for t in tables if not t.replace("_", "").isalnum()]
+    if bad:
+        raise DocsError(f"sql-schema block: invalid table names {', '.join(bad)}")
+    factory = _trusted_callable(target)
     with tempfile.TemporaryDirectory(prefix="nai-docs-") as tmp:
         db = Path(tmp) / "schema.sqlite3"
         obj = factory(db)
@@ -262,12 +270,18 @@ def sql_schema(block: MachineBlock, unit: Unit, root: Path) -> str:
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         try:
             rows = conn.execute(
-                "SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' "
+                "SELECT type, name, sql, tbl_name FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' "
                 "ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'view' THEN 1 WHEN 'index' THEN 2 ELSE 3 END, name"
             ).fetchall()
         finally:
             conn.close()
-    return "\n".join(" ".join(str(sql).split()) + ";" for _type, _name, sql in rows)
+    if tables:
+        known = {r[3] for r in rows}
+        missing = sorted(set(tables) - known)
+        if missing:
+            raise DocsError(f"sql-schema block: no such tables: {', '.join(missing)}")
+        rows = [r for r in rows if r[3] in tables]
+    return "\n".join(" ".join(str(sql).split()) + ";" for _type, _name, sql, _tbl in rows)
 
 
 # ----------------------------------------------------------------------------- contract
