@@ -15,6 +15,21 @@ web = Store(".nai/nai.sqlite3", read_only=True)    # web: read-only queries
 Only the runner holds a writable connection. The web process may call
 `enqueue_command()` (a narrow insert) but never mutates nodes or jobs directly.
 
+## Code layout
+
+`nai/store/store.py` is a facade: `Store` combines one mixin per sub-unit, and every
+module-level name (constants, helpers) is re-exported from it.
+
+| Module | Responsibility |
+|--------|----------------|
+| `_base.py` | `StoreBase`: connection, transactions, migrations, layout backfill, events |
+| `_common.py` | Constants (`JOB_KINDS`, `ARTIFACT_KINDS`, transitions, ...) and shared helpers |
+| `projects.py` | Projects, nodes, dependencies, requirements, test records, hashes, status transitions |
+| `jobs.py` | Jobs, the command queue and event listing |
+| `artifacts.py` | Artifacts, approvals, model profiles, tool definitions |
+| `workers.py` | Remote workers and remote tasks |
+| `backup.py` | Backups and project export/import |
+
 ## Schema and migrations
 
 Migrations live in `nai/store/migrations/` and are applied in numeric order on

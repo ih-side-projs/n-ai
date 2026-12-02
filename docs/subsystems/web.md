@@ -4,6 +4,15 @@ A server-rendered FastAPI dashboard for tracking and steering local projects.
 All state changes go through the store's command queue; the web process keeps
 read-only store connections (STO-3).
 
+## Code layout
+
+`create_app` (in `nai/web/app.py`) sets up settings, security middleware and templates,
+builds an `AppContext` (`context.py`) holding the shared helpers, and registers the
+route modules in `nai/web/routes/` in a fixed order. FastAPI matches routes in
+registration order, so new routes must be registered where they belong in that order.
+Module-level helpers live in `helpers.py`; `nai.web.app` re-exports every name it
+always had.
+
 ## Running
 
 ```bash

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Monolith split (phase 3)
+
+- Pure refactor, no behaviour change, so unit docs can point at unit-sized modules:
+  - `nai/store/store.py` (2,409 lines) became a facade over sub-unit mixins: `_base`, `_common`, `projects`, `jobs`, `artifacts`, `workers`, `backup`.
+  - `nai/web/app.py` (1,535 lines) keeps `create_app`, with an `AppContext`, a `helpers` module and eleven route modules under `nai/web/routes/`, registered in the original order.
+  - `nai/build/jobs.py` (1,420 lines) became the `nai/build/jobs/` package, one module per job.
+- Every name importable from the three old modules still is. Verified by identical `dir()` listings and signatures, the dashboard's identical route table (path, methods, endpoint and order for all 64 routes, plus middleware and exception handlers), and AST comparison of every moved function.
+- Patching `nai.build.jobs._run_coder` still reaches the handlers, which look it up through the package at call time.
+- The one test edit: the characterization test that checks `nai.build.jobs` does not hard-code Python error strings now scans every module of the package, not just `__init__.py`.
+
 ### Unit docs tooling (phase 2)
 
 - New `nai docs` command and `nai.docs` package (design: `docs/design/unit-docs.md`): `scaffold`, `check`, `index`, `pack`, `show`, `stale`, `ack` and `sync` for per-unit `functional.md` / `design.md` / `interface.md` / `decisions.md` docs with TOML frontmatter (`+++`), kept in a spec tree that mirrors the unit tree (`docs/units/` or `specs/`).
