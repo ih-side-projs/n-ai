@@ -5,7 +5,7 @@
 [![CI](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ih-side-projs/n-ai/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-1669%20passed-brightgreen.svg)](#testing)
+[![Tests](https://img.shields.io/badge/tests-1760%20passed-brightgreen.svg)](#testing)
 
 `nai` turns a rough project brief into a layered specification and then into a
 tested codebase, using only local models. Python owns control flow, checks and
@@ -273,7 +273,7 @@ Every subsystem ships its own test suite. Tests use
 a scripted stub model server — no GPU, no real model and no network are needed.
 
 ```bash
-pytest -q                      # all tests (1669 passed, 7 skipped)
+pytest -q                      # all tests (1760 passed, 7 skipped)
 pytest tests/spec/ -q          # one subsystem
 pytest -k 'CORE2 or STO3' -q   # by requirement ID
 ```

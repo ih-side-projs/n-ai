@@ -7,16 +7,17 @@ doc = "functional"
 status = "unreviewed"
 title = "Unit docs tooling"
 code_paths = ["nai/docs/*.py", "nai/docs/templates/*.md"]
-hashes = { code = "sha256:a35b99dc2b0cd8fc9e937d602368a464ddcda4a4be57edc7fd4cf7bd819f53b2", doc = "sha256:5c8d3811b0595445fbf233fe6d8d28768a71083363ec31be5aff0ecf9f394fcb" }
+hashes = { code = "sha256:394c769fad504a0c8d7113926ef3346a01784194a423a347275958b1247c4514", doc = "sha256:0ba77c4fffe7c5c02d187612b31bff7a22c905c3532339707619d84a1e0d4741" }
 +++
 
 # Unit docs tooling
 
-Tooling for hierarchical per-unit docs: scaffold, check, sync, index, pack, show, stale and ack.
+Tooling for hierarchical per-unit docs: scaffold, check, sync, index, pack, show, stale, ack and repo import.
 
 It loads a docs tree of `functional.md`, `design.md`, `interface.md` and optional `decisions.md` with TOML
 frontmatter, validates structure, caps, links, code pointers, `uses` against imports and requirement IDs,
-regenerates interface blocks, assembles per-unit context packs and writes `INDEX.md` atomically. The format
+regenerates interface blocks, assembles per-unit context packs, writes `INDEX.md` atomically, and ingests
+another repository's unit docs into the store (`nai project import`) without writing to that repository. The format
 and loading rule are specified in `docs/design/unit-docs.md`.
 
 ## Requirements

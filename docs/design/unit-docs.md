@@ -649,6 +649,30 @@ This is deterministic, with no model involved. The name avoids overloading
    - The proposal is stored as a pending `proposal` artifact, and nothing is ingested until
      the owner approves it.
 
+**As implemented in Phase 5** (`nai/docs/ingest.py`, `nai/docs/gitsafe.py`):
+
+- **The source repository is never written.** N-AI creates its own project directory under the output
+  root (marker and manifest live there) and records `settings.import = {source, docs_root, commit, branch}`.
+  The import branch `nai/import-<date>` is created at HEAD without a checkout, for later phases to build
+  in a worktree of it. The project starts **paused**, so the runner plans nothing until the owner resumes it.
+- **Git is treated as untrusted.** Before any git command, N-AI parses the repository's own
+  `.git/config` (and `config.worktree`) itself and refuses keys that name programs or pull in other
+  config: fsmonitor, hooksPath, filters, diff textconv/command, merge drivers, include/includeIf,
+  credential and url rewrites, aliases, pagers and editors. Git then runs through `nai.exec` (network
+  off, scrubbed environment) with hooks and fsmonitor disabled on the command line, so even the
+  `reference-transaction` hook cannot run on branch creation. A `.git` symlink is refused.
+- **Only read-only extractors run.** `check(..., trusted_extractors=False)` regenerates `python-api` and
+  `json-schema` blocks (ast / bytes only). Other kinds are reported as "not verified", never imported or
+  called, even when they name an N-AI module.
+- **Matching and staleness.** Nodes carry `doc_id` and `doc_hashes` (migration 0010). Unchanged units (same
+  normalised hashes and parent) are skipped. Changed units are updated, and those past `draft` move to
+  `stale`; dependents follow through the store's interface-hash rule. Units that disappeared are reported
+  as orphaned, never deleted. Sibling `uses` become node dependencies when they form no cycle; all `uses`
+  are kept in node settings.
+- **Deviation:** non-conforming docs (README.md, SPEC.md, `docs/*.md`, stray `.md` in the docs root) are
+  stored as a pending `import-proposal.json` report artifact listing the files. The optional model-drafted
+  mapping is deferred to Phase 8 (adopt), where model drafts and their review workflow live.
+
 ### 8.3 Adopt: code with few or no conforming docs
 
 1. **Deterministic extraction.** Build a unit tree from the directory and package structure,

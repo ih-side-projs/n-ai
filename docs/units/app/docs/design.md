@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:a35b99dc2b0cd8fc9e937d602368a464ddcda4a4be57edc7fd4cf7bd819f53b2", doc = "sha256:9cba4ddbce755d64481278632d89661aeca6c479904477d179c6b883217dd8a3" }
+hashes = { code = "sha256:394c769fad504a0c8d7113926ef3346a01784194a423a347275958b1247c4514", doc = "sha256:a82d623b639f35d7315cbbaad7f850f90d20e2cecc9b3812f829103cabb8ed33" }
 +++
 
 # Unit docs tooling: design
@@ -26,4 +26,11 @@ files, while `cli`, `http-routes`, `job-kinds` and `sql-schema` import only call
 
 `check.py` produces all findings; `ops.py` syncs blocks back to front (offsets stay valid), refuses `ack`
 while blocks are stale, and scaffolds units atomically. `pack.py` applies the loading rule and wraps repo
-text in escaped `NAI-DATA` delimiters. `index.py` renders `INDEX.md`, and `cli.py` dispatches the actions.
+text in escaped `NAI-DATA` delimiters and narrows used units' interfaces to what the unit imports.
+`index.py` renders `INDEX.md`, and `cli.py` dispatches the actions.
+
+`ingest.py` imports a repository: preflight (local path, clean tree), `check` with read-only extractors only,
+then nodes matched by frontmatter id (`nodes.doc_id`), unchanged units skipped by normalised hash; the
+project starts paused and gets its own directory, so the source repo is never written. `gitsafe.py` refuses
+repository config that names programs (fsmonitor, filters, includes, aliases, ...) and runs git through
+`nai.exec` with hooks and fsmonitor disabled; the import branch is created without a checkout.

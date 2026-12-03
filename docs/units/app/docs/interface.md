@@ -5,9 +5,9 @@ parent = "nai.app"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.core.cli", "nai.app.core.layout", "nai.app.langs.base", "nai.app.store"]
+uses = ["nai.app.core.cli", "nai.app.core.layout", "nai.app.exec", "nai.app.langs.base", "nai.app.store"]
 interface_source = "code"
-hashes = { code = "sha256:a35b99dc2b0cd8fc9e937d602368a464ddcda4a4be57edc7fd4cf7bd819f53b2", doc = "sha256:27118e808ad7f477b5c8bdd204e561bc466c3bdffda308aee61c50687a820f60" }
+hashes = { code = "sha256:394c769fad504a0c8d7113926ef3346a01784194a423a347275958b1247c4514", doc = "sha256:f6b84dfeb4a91733a1a1b3d8331670e9712f9a100673ed8e38a0be24a9797fc8" }
 +++
 
 # Unit docs tooling: interface
@@ -55,7 +55,7 @@ nai docs
     units  [nargs=*]
 ```
 
-```nai-interface kind="python-api" target="nai/docs/__init__.py,nai/docs/tree.py,nai/docs/check.py::check,nai/docs/pack.py::build,nai/docs/ops.py::sync_unit,nai/docs/ops.py::ack_unit,nai/docs/ops.py::scaffold,nai/docs/cli.py::build_parser,nai/docs/extract.py::generate"
+```nai-interface kind="python-api" target="nai/docs/__init__.py,nai/docs/tree.py,nai/docs/check.py::check,nai/docs/pack.py::build,nai/docs/ops.py::sync_unit,nai/docs/ops.py::ack_unit,nai/docs/ops.py::scaffold,nai/docs/cli.py::build_parser,nai/docs/extract.py::generate,nai/docs/ingest.py::import_repo"
 # nai/docs/__init__.py
 # re-exports: DocTree, DocsConfig, DocsError, Finding, Unit, find_docs_root, load, repo_root_for
 
@@ -94,7 +94,7 @@ def load(repo_root: Path, docs_root: Path) -> DocTree: ...
 # re-exports: CONFIG_FILE, DEFAULT_ROOTS, DOC_TYPES, Doc, DocsConfig, DocsError, ID_RE, INDEX_FILE, Path, REQUIRED_DOCS, Unit, dataclass, field, frontmatter
 
 # nai/docs/check.py::check
-def check(tree: DocTree, *, regenerate: bool=True) -> list[Finding]: ...
+def check(tree: DocTree, *, regenerate: bool=True, trusted_extractors: bool=True) -> list[Finding]: ...
     # Every finding for *tree*. ``regenerate=False`` skips interface-block extraction (faster).
 
 # nai/docs/pack.py::build
@@ -118,4 +118,8 @@ def build_parser() -> argparse.ArgumentParser: ...
 # nai/docs/extract.py::generate
 def generate(block: MachineBlock, unit: Unit, root: Path) -> str: ...
     # The content a block should have now (raises DocsError with a reason when it cannot be produced).
+
+# nai/docs/ingest.py::import_repo
+def import_repo(store: Any, path: str | Path, *, docs_root: str | None=None, name: str | None=None, output_root: str | Path | None=None, dry_run: bool=False, today: str | None=None) -> ImportReport: ...
+    # Validate and ingest a repository's unit docs into *store* (see the module docstring).
 ```

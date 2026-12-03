@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Projects and nodes"
 code_paths = ["nai/store/projects.py"]
-hashes = { code = "sha256:71793329879cd482192c2d83654cff361e4a644265a573623502bc05634d6910", doc = "sha256:12fea53caddf2531da9eede91d4fa7244c60e88a0e9b3e43b7bc0a70c8ce7ed1" }
+hashes = { code = "sha256:88147570e8c22a03286d784b73c367d3b452fa235eb8be2695ae5c092d8e4746", doc = "sha256:12fea53caddf2531da9eede91d4fa7244c60e88a0e9b3e43b7bc0a70c8ce7ed1" }
 +++
 
 # Projects and nodes

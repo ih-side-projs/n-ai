@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.agents", "nai.app.core.layout", "nai.app.core.llm", "nai.app.core.text", "nai.app.core.workspace", "nai.app.docs", "nai.app.eval", "nai.app.langs.base", "nai.app.remote", "nai.app.sched", "nai.app.service", "nai.app.store", "nai.app.tools"]
 interface_source = "code"
-hashes = { code = "sha256:31dabd76608caccab4276a1106df38925b823eaeb027bc44f13a167b75943e71", doc = "sha256:a56bf9d6ac458ce18b04171ffec15a3c33de8a7bed32ef74b17789ccc16a922b" }
+hashes = { code = "sha256:6579920513642476c6bfa08ad4ec17e08a501a8eb3970d305ef9639226fca45e", doc = "sha256:a56bf9d6ac458ce18b04171ffec15a3c33de8a7bed32ef74b17789ccc16a922b" }
 +++
 
 # Command line and self-check: interface

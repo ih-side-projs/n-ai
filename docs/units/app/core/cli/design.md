@@ -5,7 +5,7 @@ parent = "nai.app.core"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:31dabd76608caccab4276a1106df38925b823eaeb027bc44f13a167b75943e71", doc = "sha256:98ea73b3941078518908e7cf540299782bc73f09fbd1a528943b4efef4ed2cd3" }
+hashes = { code = "sha256:6579920513642476c6bfa08ad4ec17e08a501a8eb3970d305ef9639226fca45e", doc = "sha256:98ea73b3941078518908e7cf540299782bc73f09fbd1a528943b4efef4ed2cd3" }
 +++
 
 # Command line and self-check: design

@@ -23,11 +23,18 @@ def _info(where: str, msg: str) -> Finding:
     return Finding("info", where, msg)
 
 
-def check(tree: DocTree, *, regenerate: bool = True) -> list[Finding]:
-    """Every finding for *tree*. ``regenerate=False`` skips interface-block extraction (faster)."""
+#: Block kinds whose extractors only read files (ast / bytes); safe for repos N-AI does not trust.
+READ_ONLY_KINDS = ("python-api", "json-schema")
+
+
+def check(tree: DocTree, *, regenerate: bool = True, trusted_extractors: bool = True) -> list[Finding]:
+    """Every finding for *tree*. ``regenerate=False`` skips interface-block extraction (faster).
+
+    ``trusted_extractors=False`` (import/adopt of a foreign repo) regenerates only read-only block kinds;
+    blocks whose extractors import code are reported as unverified instead of being run."""
     out = list(tree.findings)
     for unit in sorted(tree.units.values(), key=lambda u: u.id):
-        out += _check_unit(tree, unit, regenerate=regenerate)
+        out += _check_unit(tree, unit, regenerate=regenerate, trusted_extractors=trusted_extractors)
     out += _check_uses_imports(tree)
     out += _check_requirements(tree)
     out += _check_index(tree)
@@ -35,7 +42,7 @@ def check(tree: DocTree, *, regenerate: bool = True) -> list[Finding]:
 
 
 # ----------------------------------------------------------------------------- per unit
-def _check_unit(tree: DocTree, unit: Unit, *, regenerate: bool) -> list[Finding]:
+def _check_unit(tree: DocTree, unit: Unit, *, regenerate: bool, trusted_extractors: bool = True) -> list[Finding]:
     out: list[Finding] = []
     cfg = tree.config
     for kind, doc in sorted(unit.docs.items()):
@@ -67,7 +74,8 @@ def _check_unit(tree: DocTree, unit: Unit, *, regenerate: bool) -> list[Finding]
                                         "consider splitting this unit"))
         out += _check_links(tree, unit, kind, doc.body, where)
         if kind == "interface":
-            out += _check_interface(tree, unit, blocks, where, regenerate=regenerate)
+            out += _check_interface(tree, unit, blocks, where, regenerate=regenerate,
+                                    trusted_extractors=trusted_extractors)
     if unit.functional:
         where = f"{unit.id}/functional.md"
         summary = markdown.summary(unit.functional.body)
@@ -129,7 +137,7 @@ def _check_pointers(tree: DocTree, unit: Unit, where: str) -> list[Finding]:
 
 
 def _check_interface(tree: DocTree, unit: Unit, blocks: list[markdown.MachineBlock], where: str, *,
-                     regenerate: bool) -> list[Finding]:
+                     regenerate: bool, trusted_extractors: bool = True) -> list[Finding]:
     out: list[Finding] = []
     doc = unit.interface
     assert doc is not None
@@ -148,6 +156,10 @@ def _check_interface(tree: DocTree, unit: Unit, blocks: list[markdown.MachineBlo
                 out.append(_err(where, str(exc)))
             continue
         if not regenerate:
+            continue
+        if not trusted_extractors and block.kind not in READ_ONLY_KINDS:
+            out.append(_info(where, f"{block.kind} block not verified: its extractor imports code, which is only "
+                                    "done for N-AI's own docs"))
             continue
         try:
             expected = extract.generate(block, unit, tree.repo_root)

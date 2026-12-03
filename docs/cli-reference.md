@@ -113,6 +113,19 @@ to argv templates, `nai-worker doctor` checks the config, toolchain and server
 handshake, and `nai-worker run` claims and runs tasks. See
 [Remote workers](subsystems/remote-workers.md).
 
+## `nai project import` — import a repo with unit docs
+
+```
+nai project import PATH [--root DIR] [--name NAME] [--output-dir DIR] [--db PATH] [--dry-run] [--json]
+```
+
+Deterministically ingests a local repository whose unit docs live in `docs/units/` or `specs/`. PATH must be
+a local directory; a git repo must have a clean working tree and no repository config that names programs.
+The repository is never written: N-AI keeps its own project directory, records the source and commit, creates
+an import branch `nai/import-<date>` without checking it out, and starts the project paused. Importing again
+updates only units whose docs changed (matched by frontmatter id). Validation errors import nothing.
+`--dry-run` shows what would change. Exit code 1 when refused or invalid.
+
 ## `nai docs` — unit docs
 
 ```

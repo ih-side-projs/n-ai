@@ -7,14 +7,16 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.layout", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:71793329879cd482192c2d83654cff361e4a644265a573623502bc05634d6910", doc = "sha256:ac3da90eaa703a9fbd98d41df2ac4f9f80d66772017629874f26d9512800542e" }
+hashes = { code = "sha256:88147570e8c22a03286d784b73c367d3b452fa235eb8be2695ae5c092d8e4746", doc = "sha256:de026b30101238ba7be6d63ef3200d83c93d2a1c906b18c4f52a84054dfecb66" }
 +++
 
 # Projects and nodes: interface
 
 Exposes project CRUD and resolution (`create_project`, `find_project`, `relocate_project`), node CRUD
 (`create_node`, `get_node`, `list_nodes`), spec/contract/settings/dependency writers,
-`recompute_project_hashes`, `transition_node_status`, and requirement/test-record storage. Uses
+`recompute_project_hashes`, `transition_node_status`, requirement/test-record storage, and the unit-docs
+link (`set_node_doc`, `node_by_doc_id`: frontmatter id plus per-doc hashes, migration 0010), and
+`list_all_nodes` (every depth; `list_nodes` without a parent returns roots only). Uses
 `nai.app.core.layout` and `nai.app.store.base`.
 
 Callers pass ids and row values; the store returns decoded dicts (`get_node` adds `depends_on`, `path`
@@ -41,7 +43,13 @@ class ProjectsMixin(StoreBase):
         # Move a project tree to ``<new_output_root>/<slug>`` after manifest verification.
     def create_node(self, project_id: str, name: str, kind: str, *, parent_id: str | None=None, objective: str='', spec_text: str='', contract: dict[str, Any] | None=None, depends_on: Sequence[str]=(), test_command: str | None=None, node_id: str | None=None, settings: dict[str, Any] | None=None) -> str: ...
     def get_node(self, node_id: str) -> dict[str, Any] | None: ...
+    def list_all_nodes(self, project_id: str) -> list[dict[str, Any]]: ...
+        # Every node of a project, at any depth (``list_nodes`` without a parent returns only roots).
     def list_nodes(self, project_id: str, *, parent_id: str | None=None) -> list[dict[str, Any]]: ...
+    def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None: ...
+        # Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest.
+    def node_by_doc_id(self, project_id: str, doc_id: str) -> dict[str, Any] | None: ...
+        # The node ingested from the unit docs with this frontmatter id, if any.
     def update_node_spec(self, node_id: str, spec_text: str) -> None: ...
     def update_node_contract(self, node_id: str, contract: dict[str, Any]) -> None: ...
     def update_node_settings(self, node_id: str, settings: dict[str, Any]) -> None: ...
@@ -66,11 +74,12 @@ Tables owned (schema after all migrations):
 
 ```nai-interface kind="sql-schema" target="nai.store:Store#projects,nodes,node_dependencies,requirements,test_records"
 CREATE TABLE node_dependencies ( node_id TEXT NOT NULL, dependency_node_id TEXT NOT NULL, ordinal INTEGER NOT NULL CHECK (ordinal >= 0), PRIMARY KEY (node_id, dependency_node_id), UNIQUE (node_id, ordinal), CHECK (node_id <> dependency_node_id), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE, FOREIGN KEY (dependency_node_id) REFERENCES nodes(id) ON DELETE CASCADE );
-CREATE TABLE "nodes" ( id TEXT PRIMARY KEY, project_id TEXT NOT NULL, parent_id TEXT, kind TEXT NOT NULL CHECK (kind IN ('system', 'subsystem', 'application', 'component', 'leaf', 'integration')), name TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '', spec_text TEXT NOT NULL DEFAULT '', contract_json TEXT NOT NULL DEFAULT '{}', settings_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'awaiting_approval', 'approved', 'ready', 'running', 'verifying', 'done', 'failed', 'escalated', 'blocked', 'stale')), content_hash TEXT, built_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), test_command TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, slug TEXT, UNIQUE (id, project_id), FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY (parent_id, project_id) REFERENCES nodes(id, project_id) ON DELETE CASCADE );
+CREATE TABLE "nodes" ( id TEXT PRIMARY KEY, project_id TEXT NOT NULL, parent_id TEXT, kind TEXT NOT NULL CHECK (kind IN ('system', 'subsystem', 'application', 'component', 'leaf', 'integration')), name TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '', spec_text TEXT NOT NULL DEFAULT '', contract_json TEXT NOT NULL DEFAULT '{}', settings_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'awaiting_approval', 'approved', 'ready', 'running', 'verifying', 'done', 'failed', 'escalated', 'blocked', 'stale')), content_hash TEXT, built_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), test_command TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, slug TEXT, doc_id TEXT, doc_hashes_json TEXT NOT NULL DEFAULT '{}', UNIQUE (id, project_id), FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY (parent_id, project_id) REFERENCES nodes(id, project_id) ON DELETE CASCADE );
 CREATE TABLE "projects" ( id TEXT PRIMARY KEY, name TEXT NOT NULL, brief TEXT NOT NULL DEFAULT '', workspace_path TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'done', 'cancelled', 'archived')), created_at TEXT NOT NULL, settings_json TEXT NOT NULL DEFAULT '{}' , slug TEXT, output_root TEXT);
 CREATE TABLE requirements ( node_id TEXT NOT NULL, requirement_id TEXT NOT NULL, text TEXT NOT NULL, testable INTEGER NOT NULL CHECK (testable IN (0, 1)), PRIMARY KEY (node_id, requirement_id), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE );
 CREATE TABLE test_records ( node_id TEXT NOT NULL, file_path TEXT NOT NULL, requirement_ids_json TEXT NOT NULL DEFAULT '[]', frozen_hash TEXT NOT NULL, last_result TEXT NOT NULL DEFAULT 'none' CHECK (last_result IN ('pass', 'fail', 'error', 'none')), last_run_at TEXT, PRIMARY KEY (node_id, file_path), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE );
 CREATE INDEX idx_node_dependencies_dependency ON node_dependencies(dependency_node_id);
+CREATE UNIQUE INDEX idx_nodes_doc_id ON nodes(project_id, doc_id) WHERE doc_id IS NOT NULL;
 CREATE INDEX idx_nodes_parent ON nodes(parent_id);
 CREATE INDEX idx_nodes_project_slug ON nodes(project_id, slug);
 CREATE INDEX idx_nodes_project_status ON nodes(project_id, status);

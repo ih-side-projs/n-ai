@@ -344,11 +344,20 @@ class ProjectsMixin(StoreBase):
         if "settings_json" in item:
             _decode_json(item, "settings_json", "settings")
         item.setdefault("settings", {})
+        if "doc_hashes_json" in item:
+            _decode_json(item, "doc_hashes_json", "doc_hashes")
         item["depends_on"] = [r["dependency_node_id"] for r in self.conn.execute(
             "SELECT dependency_node_id FROM node_dependencies WHERE node_id=? ORDER BY ordinal", (node_id,)
         ).fetchall()]
         item["path"] = self._node_path_for(self.conn, node_id)
         return item
+
+    def list_all_nodes(self, project_id: str) -> list[dict[str, Any]]:
+        """Every node of a project, at any depth (``list_nodes`` without a parent returns only roots)."""
+        rows = self.conn.execute(
+            "SELECT id FROM nodes WHERE project_id=? ORDER BY created_at, id", (project_id,)
+        ).fetchall()
+        return [node for node in (self.get_node(row["id"]) for row in rows) if node is not None]
 
     def list_nodes(self, project_id: str, *, parent_id: str | None = None) -> list[dict[str, Any]]:
         if parent_id is None:
@@ -360,6 +369,23 @@ class ProjectsMixin(StoreBase):
                 "SELECT id FROM nodes WHERE project_id=? AND parent_id=? ORDER BY created_at, id", (project_id, parent_id)
             ).fetchall()
         return [self.get_node(row["id"]) for row in rows]
+
+    def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None:
+        """Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest."""
+        if not isinstance(doc_id, str) or not doc_id:
+            raise ValueError("doc_id must be a non-empty string")
+        with self._transaction() as conn:
+            updated = conn.execute(
+                "UPDATE nodes SET doc_id=?, doc_hashes_json=?, updated_at=? WHERE id=?",
+                (doc_id, _json_object(doc_hashes, "doc hashes"), utc_now(), node_id),
+            ).rowcount
+            if not updated:
+                raise KeyError(f"unknown node: {node_id}")
+
+    def node_by_doc_id(self, project_id: str, doc_id: str) -> dict[str, Any] | None:
+        """The node ingested from the unit docs with this frontmatter id, if any."""
+        row = self.conn.execute("SELECT id FROM nodes WHERE project_id=? AND doc_id=?", (project_id, doc_id)).fetchone()
+        return self.get_node(row["id"]) if row else None
 
     def update_node_spec(self, node_id: str, spec_text: str) -> None:
         self._update_node_field(node_id, "spec_text", spec_text)

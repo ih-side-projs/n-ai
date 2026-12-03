@@ -15,7 +15,7 @@
       - `nai.app.core.llm` (component) — Model client, profiles, configuration, structured output and versioned prompts. [unreviewed]
       - `nai.app.core.text` (component) — Terminal logging, live stream rendering and the pure text helpers used by agents. [unreviewed]
       - `nai.app.core.workspace` (component) — Confined workspace file tools, command execution, the verification gate, path policy and git checkpoints. [unreviewed]
-    - `nai.app.docs` (component) — Tooling for hierarchical per-unit docs: scaffold, check, sync, index, pack, show, stale and ack. [unreviewed]
+    - `nai.app.docs` (component) — Tooling for hierarchical per-unit docs: scaffold, check, sync, index, pack, show, stale, ack and repo import. [unreviewed]
     - `nai.app.eval` (component) — Benchmark suites, in-process pipeline runs, hold-out tests, reports and the scripted stub model servers used by tests. [unreviewed]
     - `nai.app.exec` (component) — The single execution seam through which every command N-AI runs is spawned and observed. [unreviewed]
     - `nai.app.langs` (component) — Registry of language adapters that supply layout, stubs, commands and result parsing per application. [unreviewed]

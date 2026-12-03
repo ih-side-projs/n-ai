@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Import repositories with unit docs (phase 5)
+
+- New `nai project import PATH` (`nai/docs/ingest.py`): a deterministic, idempotent ingest of a local repository's unit docs into the store. Nodes are matched by frontmatter id (new `nodes.doc_id` / `doc_hashes_json`, migration 0010); unchanged units are skipped, changed ones updated and staled, missing ones reported as orphaned. Validation runs before any store write, and errors import nothing. `--dry-run` and `--json` are supported.
+- The source repository is never written: N-AI keeps its own project directory, records the source path, commit and an import branch (`nai/import-<date>`, created without a checkout), and starts the project paused.
+- `nai/docs/gitsafe.py` treats repositories as untrusted: it refuses repository config that names programs (fsmonitor, filters, includes, aliases, ...) and runs git through `nai.exec` with hooks and fsmonitor disabled. Import runs only the read-only interface extractors (`check(trusted_extractors=False)`).
+- Non-conforming docs are recorded as a pending proposal artifact and never ingested.
+- New store methods: `set_node_doc`, `node_by_doc_id` and `list_all_nodes`.
+
 ### N-AI's own unit docs; overall specification retired (phase 4)
 
 - `docs/units/` now holds N-AI's specification as 38 units: the project `nai`, the application `nai.app`, and 36 components and sub-components (core, store, sched, spec, build, langs, exec, remote, tools, web, service, eval, docs). Each has functional, design and interface docs (some also decisions), with interface blocks generated from code (Python API, CLI, HTTP routes, job kinds, SQL schema per owning table, JSON schemas), `uses` taken from the import graph, and a generated `INDEX.md`. Component docs were drafted by subagents from the code and are marked `unreviewed` until the owner reviews them.
