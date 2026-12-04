@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:0824ed20b66d85d1068f7b4f3eeaf561c25a72733d2e76f595fbe228454704d4", doc = "sha256:152d70cca0361d20f6a253617c982f15e563ea200e7f9a64f86429288d74114f" }
+hashes = { code = "sha256:a4f62cfdefbfc803734d2513ccd031132e473d121ff20333a1de8aa6fb3aa440", doc = "sha256:152d70cca0361d20f6a253617c982f15e563ea200e7f9a64f86429288d74114f" }
 +++
 
 # Evaluation harness: design

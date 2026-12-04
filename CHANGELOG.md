@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Node kinds collapsed; single-application projects get an application unit (phase 6b)
+
+- Migration 0012: node kinds are now `project`, `application`, `component` and `integration`. `system` became `project`; `subsystem` and `leaf` became `component` (a leaf is derived: a component without children). Export bundles from older versions are mapped on import; `create_node` rejects the old names.
+- The generated unit-docs tree is always project → application → component. In a single-application project the root node backs both the project unit (`specs/`, the project name and brief; editing it updates the brief) and the application unit (`specs/app/`, the root's spec and contract), with components under `specs/app/`. When a project gains real application nodes, the stand-in unit is removed (`docs.layout_changed` event). Generated trees now pass `nai docs check`.
+- Generated interface docs without a contract block are marked `unverified`.
+
 ### Generated projects: unit docs canonical (phase 6a)
 
 - Every store write of a node's spec, contract, settings or dependencies regenerates its unit docs under `specs/<node-path>/` (`functional.md`, `design.md`, `interface.md` with a `contract` block; new `nai/docs/emit.py`, `Store.refresh_unit_docs`). `SPEC.md`, `interfaces.json` and `contract.json` are no longer written for generated projects.

@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Unit docs tooling"
 code_paths = ["nai/docs/*.py", "nai/docs/templates/*.md"]
-hashes = { code = "sha256:ae3f64d0960cbf9ef2aa7ad8b1cadb1d70199e51662ece589e9ab6145c1a9c0f", doc = "sha256:a1e9dc7835bbb5e632a54d9b0ece3d09e333803f268f69be54ffb2d70f9266f5" }
+hashes = { code = "sha256:413755bc24af79e840c6487cbc4390950e6cb772430c7095e3a8cc65556311d1", doc = "sha256:a1e9dc7835bbb5e632a54d9b0ece3d09e333803f268f69be54ffb2d70f9266f5" }
 +++
 
 # Unit docs tooling

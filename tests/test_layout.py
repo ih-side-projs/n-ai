@@ -22,7 +22,7 @@ def _tree(root: Path) -> list[str]:
 def _make_project(tmp_path: Path, name: str = "My Project", output: str = "out") -> tuple[Store, str, Path]:
     store = Store(tmp_path / ".nai" / "nai.sqlite3")
     pid = store.create_project(name, "brief", output_root=tmp_path / output)
-    root_id = store.create_node(pid, "root", "system", spec_text="# Root spec\n")
+    root_id = store.create_node(pid, "root", "project", spec_text="# Root spec\n")
     return store, pid, root_id
 
 
@@ -59,8 +59,8 @@ def test_two_runs_produce_identical_tree(tmp_path: Path):
         trees.append(_tree(Path(project["workspace_path"])))
     assert trees[0] == trees[1]
     assert "specs/functional.md" in trees[0]          # unit docs (Phase 6) replace SPEC.md
-    assert "specs/alpha/functional.md" in trees[0]
-    assert "specs/beta/interface.md" in trees[0]
+    assert "specs/app/alpha/functional.md" in trees[0]   # single-app: components live under specs/app/
+    assert "specs/app/beta/interface.md" in trees[0]
     assert "SPEC.md" not in trees[0]
     assert ".nai-project" in trees[0]
     assert ".nai-manifest.json" in trees[0]
@@ -96,7 +96,7 @@ def test_rename_never_moves_files_or_changes_slug(tmp_path: Path):
         assert after["slug"] == before["slug"] == "alpha"
         assert after["path"] == before["path"] == "alpha"
         assert source.is_file()
-        assert (Path(project["workspace_path"]) / "specs" / after["path"] / "functional.md").is_file()
+        assert (Path(project["workspace_path"]) / "specs" / "app" / after["path"] / "functional.md").is_file()
     finally:
         store.close()
 
@@ -232,7 +232,7 @@ def test_migration_backfills_slugs_and_layout(tmp_path: Path):
     old = Store(db, migration_dir=legacy)
     try:
         pid = old.create_project("Legacy Project", "brief", workspace_path=tmp_path / "Legacy Project")
-        root_id = old.create_node(pid, "root", "system", spec_text="# Legacy\n")
+        root_id = old.create_node(pid, "root", "component", spec_text="# Legacy\n")
         child_id = old.create_node(pid, "child-component", "component", parent_id=root_id)
         assert old.schema_version == 5
     finally:
@@ -240,7 +240,7 @@ def test_migration_backfills_slugs_and_layout(tmp_path: Path):
 
     store = Store(db)
     try:
-        assert store.schema_version == 11
+        assert store.schema_version == 12
         project = store.get_project(pid)
         assert project["slug"] == "legacy-project"
         assert project["settings"]["language"] == "python"

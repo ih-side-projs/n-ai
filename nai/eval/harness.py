@@ -76,7 +76,7 @@ class BenchmarkHarness:
                 cfg.default_profile = model_profile
             pid = store.create_project(brief[:60], brief, workspace_path=workspace,
                                        settings={"model_profile": model_profile})
-            store.create_node(pid, "root", "system", objective=brief)
+            store.create_node(pid, "root", "project", objective=brief)
 
             base_url = os.environ.get("LLAMA_SWAP_URL", "http://127.0.0.1:8080/v1")
             llm = LLM(base_url, os.environ.get("LLAMA_SWAP_KEY", "none"), stream=False,

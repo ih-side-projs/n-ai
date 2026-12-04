@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Web dashboard"
 code_paths = ["nai/web/**/*.py", "nai/workflow.py", "nai/web/templates/*.html", "nai/web/static/*"]
-hashes = { code = "sha256:f8cfc24aad95db0709c68a042e1521fa088478a8aac35d1fc68d498cf4ed61ab", doc = "sha256:71f027e58cd6f88db8e1c3d35833cfa52917119f01685ea85f0392cb9d846a3c" }
+hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:71f027e58cd6f88db8e1c3d35833cfa52917119f01685ea85f0392cb9d846a3c" }
 +++
 
 # Web dashboard

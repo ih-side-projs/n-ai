@@ -326,7 +326,8 @@ class CommandProcessor:
         if not kind or not project or not node or not project.get("workspace_path"):
             return "", ""
         try:
-            body, digest = emit.read_doc(project["workspace_path"], project, node, kind)
+            body, digest = emit.read_doc(project["workspace_path"], project, node, kind,
+                                         single_app=self.r.store.project_single_app(pid))
         except (OSError, ValueError):
             return "", ""
         return digest, body.strip()

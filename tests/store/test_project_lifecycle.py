@@ -37,14 +37,14 @@ def test_migration_to_0004_preserves_child_rows(tmp_path: Path):
     try:
         assert store.schema_version == 3
         pid = store.create_project("Old", "before migration")
-        nid = store.create_node(pid, "root", "system")
+        nid = store.create_node(pid, "root", "component")
         jid = store.create_job(pid, "verify", "coder", node_id=nid)
     finally:
         store.close()
 
     store = Store(db)
     try:
-        assert store.schema_version == 11
+        assert store.schema_version == 12
         assert store.get_project(pid)["status"] == "active"
         assert store.get_node(nid) is not None
         assert store.get_job(jid) is not None

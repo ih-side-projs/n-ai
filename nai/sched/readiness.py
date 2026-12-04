@@ -14,7 +14,7 @@ def walk_nodes(store, project_id: str) -> list[dict]:
         parent = frontier.pop(0)
         kids = store.list_nodes(project_id, parent_id=parent)
         out.extend(kids)
-        frontier.extend(k["id"] for k in kids if k.get("kind") not in ("leaf", "integration"))
+        frontier.extend(k["id"] for k in kids if k.get("kind") != "integration")
     return out
 
 

@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.llm", "nai.app.langs.base", "nai.app.service", "nai.app.store", "nai.app.tools"]
 interface_source = "code"
-hashes = { code = "sha256:f8cfc24aad95db0709c68a042e1521fa088478a8aac35d1fc68d498cf4ed61ab", doc = "sha256:dec13565b1aa8c26d949bd110b53e31e651dcd52ec27fac54f1f516f1466a565" }
+hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:dec13565b1aa8c26d949bd110b53e31e651dcd52ec27fac54f1f516f1466a565" }
 +++
 
 # Web dashboard: interface

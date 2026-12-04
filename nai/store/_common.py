@@ -30,7 +30,9 @@ NODE_STATUSES = {
 # into `stale`, which would let the build planner promote them to `ready`.
 HASH_DESIGN_STATUSES = {"draft", "awaiting_approval"}
 PROJECT_STATUSES = {"active", "paused", "done", "cancelled", "archived"}
-NODE_KINDS = {"system", "subsystem", "application", "component", "leaf", "integration"}
+NODE_KINDS = {"project", "application", "component", "integration"}
+#: Kinds before migration 0012, mapped when an older export bundle is imported.
+LEGACY_NODE_KINDS = {"system": "project", "subsystem": "component", "leaf": "component"}
 JOB_KINDS = {
     "intake", "clarify", "decompose", "select_map", "interfaces", "check_interfaces",
     "component_spec", "lint", "reconcile",

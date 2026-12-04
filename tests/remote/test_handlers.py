@@ -40,9 +40,9 @@ def _project(store, tmp_path, *, enabled: bool = True, coder_allow_bash: bool = 
 
 
 def _macos_node(store, project, tmp_path) -> dict:
-    root = store.create_node(project["id"], "root", "system",
+    root = store.create_node(project["id"], "root", "project",
                              contract={"components": [{"name": "mac-bit", "platform": "macos"}]})
-    leaf = store.create_node(project["id"], "mac-bit", "leaf", parent_id=root)
+    leaf = store.create_node(project["id"], "mac-bit", "component", parent_id=root)
     return store.get_node(leaf)
 
 
@@ -79,7 +79,7 @@ def test_coder_command_policy_disables_run_command_for_macos(store, tmp_path) ->
 def test_coder_command_policy_keeps_run_command_elsewhere(store, tmp_path) -> None:
     project = _project(store, tmp_path, coder_allow_bash=True)
     ctx = FakeCtx(store, project, tmp_path / "ws")
-    node = store.get_node(store.create_node(project["id"], "root", "system"))
+    node = store.get_node(store.create_node(project["id"], "root", "project"))
     allow_bash, macos_remote = _coder_command_policy(ctx, node)
     assert (allow_bash, macos_remote) == (True, False)
     assert ctx.kinds() == []
@@ -110,5 +110,5 @@ def test_remote_target_is_none_when_routing_does_not_apply(store, tmp_path) -> N
 
     enabled = _project(store, tmp_path / "second", enabled=True)
     ctx = FakeCtx(store, enabled, tmp_path / "ws2")
-    plain = store.get_node(store.create_node(enabled["id"], "root", "system"))
+    plain = store.get_node(store.create_node(enabled["id"], "root", "project"))
     assert _remote_target(ctx, plain, "verify", "verify") is None

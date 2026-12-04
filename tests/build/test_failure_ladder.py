@@ -26,7 +26,7 @@ def test_BLD9_failure_ladder_coder_retries_then_diagnose_then_escalate(tmp_path:
         workspace_path=str(tmp_path),
         settings={"max_attempts_coder": 2, "max_attempts_diagnosed": 1},
     )
-    nid = store.create_node(pid, "comp", "leaf", spec_text="- R1: return 1")
+    nid = store.create_node(pid, "comp", "component", spec_text="- R1: return 1")
     store.transition_node_status(nid, "awaiting_approval")
     store.transition_node_status(nid, "approved")
     store.transition_node_status(nid, "ready")
@@ -101,7 +101,7 @@ def test_BLD9_failure_ladder_coder_retries_then_diagnose_then_escalate(tmp_path:
 def test_BLD10_incremental_rebuild_fast_verifies_unchanged_built_hash(tmp_path: Path):
     store = FakeStore(tmp_path)
     pid = store.create_project("inc", workspace_path=str(tmp_path))
-    nid = store.create_node(pid, "mod", "leaf", spec_text="- R1: ok")
+    nid = store.create_node(pid, "mod", "component", spec_text="- R1: ok")
     store.transition_node_status(nid, "awaiting_approval")
     store.transition_node_status(nid, "approved")
     store.transition_node_status(nid, "ready")

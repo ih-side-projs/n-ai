@@ -200,7 +200,7 @@ def test_swift_package_pipeline_imported_spec_to_done(tmp_path: Path):
                 **FIXTURE["settings"],
             },
         )
-        store.create_node(pid, "root", "system", spec_text=IMPORTED_SPEC, objective="Tiny library root")
+        store.create_node(pid, "root", "project", spec_text=IMPORTED_SPEC, objective="Tiny library root")
         store.close()
 
         llm = LLM(stub.url, "none", stream=False, show_thinking=False)

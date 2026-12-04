@@ -213,7 +213,7 @@ async def test_web_project_lifecycle_cancel_archive_and_filter(client: AsyncClie
 
     with Store(db_path, read_only=False) as store:
         hidden = store.create_project("Hidden Test", "old test project", settings={})
-        store.create_node(hidden, "root", "system")
+        store.create_node(hidden, "root", "project")
         store.set_project_status(hidden, "archived")
 
     response = await client.get("/projects")

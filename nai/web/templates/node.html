@@ -56,7 +56,7 @@
   {% endif %}
   <section class="panel span-two node-scroll-panel node-panel-spec">
     <div class="section-heading"><h2>Specification</h2>
-      {% if node.status in ('draft', 'awaiting_approval', 'approved') and node.kind != 'system' and node.spec_text and approval_stages.get('component-spec') != 'approved' %}
+      {% if node.status in ('draft', 'awaiting_approval', 'approved') and node.kind != 'project' and node.spec_text and approval_stages.get('component-spec') != 'approved' %}
         {{ approval_controls(project.id, node.id, 'component-spec', 'spec', csrf_token) }}
       {% endif %}
     </div>

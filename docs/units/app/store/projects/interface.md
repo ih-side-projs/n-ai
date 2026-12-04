@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.layout", "nai.app.docs", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:9d1af9c6c314912dd27113fc6b2aff0b80953336040838578346500ce073d13f", doc = "sha256:8f3a0989fe2586aec02cbe07a49809f167e2091b1542d4b3044fbd0db7aae841" }
+hashes = { code = "sha256:489b309edfe8f72980263c9a9259ae8d3eaf5ce2602738d57ebc65682c2348ab", doc = "sha256:674e92b1a4ef0502fca1d9365d688c2c62ff4fb8b875d94bcbfd99181f68b250" }
 +++
 
 # Projects and nodes: interface
@@ -21,7 +21,9 @@ link (`set_node_doc`, `node_by_doc_id`: frontmatter id plus per-doc hashes, migr
 
 Callers pass ids and row values; the store returns decoded dicts (`get_node` adds `depends_on`, `path`
 and `settings`); every spec, contract, settings or dependency write regenerates the node's unit docs
-under `specs/<node-path>/` (`refresh_unit_docs`, `nai.docs.emit`; not for imported projects). Hash and status changes flow
+under `specs/` (`refresh_unit_docs`, `nai.docs.emit`; not for imported projects), laid out per
+`project_single_app` (no `application` node: the root also backs `specs/app/`). Kinds are `project`,
+`application`, `component`, `integration` (migration 0012). Hash and status changes flow
 back to callers as exceptions and events.
 
 ```nai-interface kind="python-api"
@@ -49,6 +51,8 @@ class ProjectsMixin(StoreBase):
     def list_nodes(self, project_id: str, *, parent_id: str | None=None) -> list[dict[str, Any]]: ...
     def refresh_unit_docs(self, node_id: str) -> dict[str, str]: ...
         # Write the node's unit docs under ``<project root>/specs/`` and record their hashes (docs canonical).
+    def project_single_app(self, project_id: str) -> bool: ...
+        # True while a project has no `application` node: its root's spec is then the application's.
     def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None: ...
         # Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest.
     def node_by_doc_id(self, project_id: str, doc_id: str) -> dict[str, Any] | None: ...
@@ -77,7 +81,7 @@ Tables owned (schema after all migrations):
 
 ```nai-interface kind="sql-schema" target="nai.store:Store#projects,nodes,node_dependencies,requirements,test_records"
 CREATE TABLE node_dependencies ( node_id TEXT NOT NULL, dependency_node_id TEXT NOT NULL, ordinal INTEGER NOT NULL CHECK (ordinal >= 0), PRIMARY KEY (node_id, dependency_node_id), UNIQUE (node_id, ordinal), CHECK (node_id <> dependency_node_id), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE, FOREIGN KEY (dependency_node_id) REFERENCES nodes(id) ON DELETE CASCADE );
-CREATE TABLE "nodes" ( id TEXT PRIMARY KEY, project_id TEXT NOT NULL, parent_id TEXT, kind TEXT NOT NULL CHECK (kind IN ('system', 'subsystem', 'application', 'component', 'leaf', 'integration')), name TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '', spec_text TEXT NOT NULL DEFAULT '', contract_json TEXT NOT NULL DEFAULT '{}', settings_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'awaiting_approval', 'approved', 'ready', 'running', 'verifying', 'done', 'failed', 'escalated', 'blocked', 'stale')), content_hash TEXT, built_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), test_command TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, slug TEXT, doc_id TEXT, doc_hashes_json TEXT NOT NULL DEFAULT '{}', UNIQUE (id, project_id), FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY (parent_id, project_id) REFERENCES nodes(id, project_id) ON DELETE CASCADE );
+CREATE TABLE "nodes" ( id TEXT PRIMARY KEY, project_id TEXT NOT NULL, parent_id TEXT, kind TEXT NOT NULL CHECK (kind IN ('project', 'application', 'component', 'integration')), name TEXT NOT NULL, objective TEXT NOT NULL DEFAULT '', spec_text TEXT NOT NULL DEFAULT '', contract_json TEXT NOT NULL DEFAULT '{}', settings_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'awaiting_approval', 'approved', 'ready', 'running', 'verifying', 'done', 'failed', 'escalated', 'blocked', 'stale')), content_hash TEXT, built_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0), test_command TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, slug TEXT, doc_id TEXT, doc_hashes_json TEXT NOT NULL DEFAULT '{}', UNIQUE (id, project_id), FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY (parent_id, project_id) REFERENCES nodes(id, project_id) ON DELETE CASCADE );
 CREATE TABLE "projects" ( id TEXT PRIMARY KEY, name TEXT NOT NULL, brief TEXT NOT NULL DEFAULT '', workspace_path TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'done', 'cancelled', 'archived')), created_at TEXT NOT NULL, settings_json TEXT NOT NULL DEFAULT '{}' , slug TEXT, output_root TEXT);
 CREATE TABLE requirements ( node_id TEXT NOT NULL, requirement_id TEXT NOT NULL, text TEXT NOT NULL, testable INTEGER NOT NULL CHECK (testable IN (0, 1)), PRIMARY KEY (node_id, requirement_id), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE );
 CREATE TABLE test_records ( node_id TEXT NOT NULL, file_path TEXT NOT NULL, requirement_ids_json TEXT NOT NULL DEFAULT '[]', frozen_hash TEXT NOT NULL, last_result TEXT NOT NULL DEFAULT 'none' CHECK (last_result IN ('pass', 'fail', 'error', 'none')), last_run_at TEXT, PRIMARY KEY (node_id, file_path), FOREIGN KEY (node_id) REFERENCES nodes(id) ON DELETE CASCADE );

@@ -5,7 +5,7 @@ from nai.build.stubs import extract_stub_signatures, generate_contract_stubs
 
 def test_BLD2_generate_contract_stubs_and_extract_signatures():
     project = {"id": "p1", "name": "mini-ledger", "settings": {}}
-    node = {"id": "n1", "name": "ledger-core", "kind": "leaf"}
+    node = {"id": "n1", "name": "ledger-core", "kind": "component"}
     contract = {
         "entities": [
             {

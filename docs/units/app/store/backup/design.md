@@ -5,7 +5,7 @@ parent = "nai.app.store"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:4047e6b4fc1462ed38691b6ab4f0a62ab8ad090f8c62f5b73adb38af0c6ac703", doc = "sha256:9a0f339c9531b064224542b30a41ddf880029bf23cfa9a4b37e74b9adb636d62" }
+hashes = { code = "sha256:3eb1e549dd60c797329331b60c4d725ec7b737abb8a06f20b20444126028065e", doc = "sha256:9a0f339c9531b064224542b30a41ddf880029bf23cfa9a4b37e74b9adb636d62" }
 +++
 
 # Backups and export/import: design

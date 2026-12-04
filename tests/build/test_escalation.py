@@ -14,13 +14,13 @@ from tests.build.conftest import FakeStore
 def test_BLD8_change_request_returns_parent_to_draft_and_marks_dependents_stale(tmp_path: Path):
     store = FakeStore(tmp_path)
     pid = store.create_project("app", workspace_path=str(tmp_path))
-    parent = store.create_node(pid, "sys", "system")
+    parent = store.create_node(pid, "sys", "project")
     store.transition_node_status(parent, "awaiting_approval")
     store.transition_node_status(parent, "approved")
     store.transition_node_status(parent, "ready")
 
-    c1 = store.create_node(pid, "core", "leaf", parent_id=parent)
-    c2 = store.create_node(pid, "consumer", "leaf", parent_id=parent, depends_on=(c1,))
+    c1 = store.create_node(pid, "core", "component", parent_id=parent)
+    c2 = store.create_node(pid, "consumer", "component", parent_id=parent, depends_on=(c1,))
     for cid in (c1, c2):
         store.transition_node_status(cid, "awaiting_approval")
         store.transition_node_status(cid, "approved")
@@ -42,7 +42,7 @@ def test_BLD8_change_request_returns_parent_to_draft_and_marks_dependents_stale(
 def test_ESC1_to_ESC4_packet_build_redaction_and_resolution(tmp_path: Path):
     store = FakeStore(tmp_path)
     pid = store.create_project("app", workspace_path=str(tmp_path))
-    nid = store.create_node(pid, "worker", "leaf", spec_text="- R1: Process API_KEY=SECRET123")
+    nid = store.create_node(pid, "worker", "component", spec_text="- R1: Process API_KEY=SECRET123")
     store.transition_node_status(nid, "awaiting_approval")
     store.transition_node_status(nid, "approved")
     store.transition_node_status(nid, "ready")

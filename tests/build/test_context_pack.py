@@ -10,11 +10,11 @@ from tests.build.conftest import FakeStore
 def test_BLD1_context_pack_includes_dep_signatures_only_and_enforces_cap(tmp_path: Path):
     store = FakeStore(tmp_path)
     pid = store.create_project("demo", workspace_path=str(tmp_path))
-    dep_id = store.create_node(pid, "auth", "leaf", objective="Auth helper")
+    dep_id = store.create_node(pid, "auth", "component", objective="Auth helper")
     node_id = store.create_node(
         pid,
         "api",
-        "leaf",
+        "component",
         objective="API layer",
         spec_text="- R1: Calls verify_token.",
         depends_on=(dep_id,),

@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Store core: connection, migrations, events"
 code_paths = ["nai/store/_base.py", "nai/store/_common.py", "nai/store/hashing.py", "nai/store/errors.py", "nai/store/migrations/*.sql"]
-hashes = { code = "sha256:7dd434dbbb481dfa4b2c855ff7966083044de65a2cf0f67954dd97405566fbf6", doc = "sha256:e86fbb1132b484dc2b7076d141d2c04c8f6d862ff1b48c306cbc5b6f0f8e32b1" }
+hashes = { code = "sha256:ed743f1d2baf6b551f8b08281f22bff14831982568009628f8624bb5c7f4a1b0", doc = "sha256:e86fbb1132b484dc2b7076d141d2c04c8f6d862ff1b48c306cbc5b6f0f8e32b1" }
 +++
 
 # Store core: connection, migrations, events

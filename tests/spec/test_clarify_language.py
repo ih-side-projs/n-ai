@@ -170,7 +170,7 @@ def test_undecided_application_keeps_the_choice_on_the_application_node(tmp_path
 
     with Store(tmp_path / "app.sqlite3", read_only=False) as store:
         pid = store.create_project("Multi", "brief", settings={"language": ""})
-        root = store.create_node(pid, "root", "system")
+        root = store.create_node(pid, "root", "project")
         app = store.create_node(pid, "phone-ui", "application", parent_id=root, settings={})
         project = store.get_project(pid)
         node = store.get_node(app)

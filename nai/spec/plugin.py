@@ -146,7 +146,7 @@ def plan(pc: Any) -> None:
                                         input_ref={"round": 0})
             continue
 
-        if kind not in ("subsystem", "component"):
+        if kind != "component":
             continue
 
         if status == "draft":

@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Spec pipeline"
 code_paths = ["nai/spec/**/*.py", "nai/spec/prompts/*.txt", "nai/spec/schemas/*.json"]
-hashes = { code = "sha256:d57283c37d81db086648c21d20690faae4bf4d3bffbceeca4b48cf4f2460b928", doc = "sha256:406ce5b005d1d284f08d83fa9640c668787004c9ea29442565c58465cdc1c6f4" }
+hashes = { code = "sha256:de0f0636ddb1260f575fb79e6a2d062621093040f2c196c6d86b2f1fa6b9f304", doc = "sha256:406ce5b005d1d284f08d83fa9640c668787004c9ea29442565c58465cdc1c6f4" }
 +++
 
 # Spec pipeline

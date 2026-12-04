@@ -13,7 +13,7 @@ def _build_exportable_project(store, tmp_path):
         "Export Me", "Brief", workspace_path=tmp_path / "source-workspace",
         settings={"model_profile": "local", "test_commands": ["pytest -q"]},
     )
-    root = store.create_node(project, "export-me", "system", spec_text="# Export Me")
+    root = store.create_node(project, "export-me", "project", spec_text="# Export Me")
     child = store.create_node(project, "worker", "component", parent_id=root, spec_text="worker")
     store.replace_requirements(child, [{"id": "R1", "text": "Works", "testable": True}])
     store.upsert_test_record(child, "tests/test_worker.py", ["R1"], "frozen123", last_result="pass", last_run_at="2026-01-01T00:00:00Z")
@@ -83,7 +83,7 @@ def test_import_reconstructs_project_tree(tmp_path, archive):
     with Store(source_db) as source:
         project = source.create_project("Tree Me", "Brief", output_root=tmp_path / "out")
         root = source.create_node(
-            project, "tree-me", "system", spec_text="# Tree root\n",
+            project, "tree-me", "project", spec_text="# Tree root\n",
             contract={"interfaces": [{"name": "tree"}]},
         )
         child = source.create_node(
@@ -102,9 +102,14 @@ def test_import_reconstructs_project_tree(tmp_path, archive):
         project = target.get_project(imported)
         workspace = Path(project["workspace_path"])
         root_functional = (workspace / "specs" / "functional.md").read_text(encoding="utf-8")
-        assert root_functional.endswith("\n# Tree root\n")
-        assert (workspace / "specs" / "worker" / "functional.md").read_text(encoding="utf-8").endswith("\n# Worker\n")
-        assert '"interfaces"' in (workspace / "specs" / "interface.md").read_text(encoding="utf-8")
+        # A single-application project: specs/ is the project unit (name + brief); the root's spec
+        # and contract are the application unit under specs/app/.
+        assert root_functional.endswith("\n# Tree Me\n\nBrief\n")
+        assert (workspace / "specs" / "app" / "functional.md").read_text(
+            encoding="utf-8").endswith("\n# Tree root\n")
+        assert (workspace / "specs" / "app" / "worker" / "functional.md").read_text(
+            encoding="utf-8").endswith("\n# Worker\n")
+        assert '"interfaces"' in (workspace / "specs" / "app" / "interface.md").read_text(encoding="utf-8")
         assert not (workspace / "SPEC.md").exists() and not (workspace / "contract.json").exists()
         assert (workspace / "src" / "worker.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         files = manifest.read(workspace)

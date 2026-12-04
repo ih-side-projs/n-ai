@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from .. import layout, manifest, paths
 from ._base import StoreBase
 from ._common import (
+    LEGACY_NODE_KINDS,
     _restore_project_tree,
     _safe_relative_path,
     _tree_parts,
@@ -332,7 +333,7 @@ class BackupMixin(StoreBase):
                                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                             (id_maps["nodes"][row["id"]], new_project_id,
                              id_maps["nodes"].get(row.get("parent_id")) if row.get("parent_id") else None,
-                             row["kind"], row["name"], row["objective"], row["spec_text"], row["contract_json"], row["status"],
+                             LEGACY_NODE_KINDS.get(row["kind"], row["kind"]), row["name"], row["objective"], row["spec_text"], row["contract_json"], row["status"],
                              row.get("content_hash"), row.get("built_hash"), row["attempts"], row.get("test_command"),
                              node_slug, row["created_at"], row["updated_at"]),
                         )

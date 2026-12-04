@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.cli", "nai.app.core.layout", "nai.app.exec", "nai.app.langs.base", "nai.app.store"]
 interface_source = "code"
-hashes = { code = "sha256:ae3f64d0960cbf9ef2aa7ad8b1cadb1d70199e51662ece589e9ab6145c1a9c0f", doc = "sha256:f6b84dfeb4a91733a1a1b3d8331670e9712f9a100673ed8e38a0be24a9797fc8" }
+hashes = { code = "sha256:413755bc24af79e840c6487cbc4390950e6cb772430c7095e3a8cc65556311d1", doc = "sha256:f6b84dfeb4a91733a1a1b3d8331670e9712f9a100673ed8e38a0be24a9797fc8" }
 +++
 
 # Unit docs tooling: interface

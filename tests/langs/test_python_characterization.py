@@ -15,7 +15,7 @@ from nai.build import stubs
 from nai.build.tenv import TargetEnv, TargetEnvManager, parse_target_env
 
 PROJECT = {"id": "p1", "name": "Tiny Library", "settings": {}}
-NODE = {"id": "n1", "name": "text-normalizer", "kind": "leaf"}
+NODE = {"id": "n1", "name": "text-normalizer", "kind": "component"}
 
 CONTRACT = {
     "entities": [

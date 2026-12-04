@@ -24,14 +24,14 @@ def _project(store, tmp_path, *, enabled: bool = True) -> dict:
 def test_platform_comes_from_the_parent_component_list(store, tmp_path) -> None:
     project = _project(store, tmp_path)
     root = store.create_node(
-        project["id"], "root", "system",
+        project["id"], "root", "project",
         contract={"components": [
             {"name": "keychain-helper", "platform": "macos"},
             {"name": "parser", "platform": "any"},
         ]},
     )
-    mac = store.create_node(project["id"], "keychain-helper", "leaf", parent_id=root)
-    plain = store.create_node(project["id"], "parser", "leaf", parent_id=root)
+    mac = store.create_node(project["id"], "keychain-helper", "component", parent_id=root)
+    plain = store.create_node(project["id"], "parser", "component", parent_id=root)
     assert node_platform(store, store.get_node(mac)) == MACOS
     assert node_platform(store, store.get_node(plain)) == "any"
     assert node_platform(store, None) == "any"
@@ -39,38 +39,38 @@ def test_platform_comes_from_the_parent_component_list(store, tmp_path) -> None:
 
 def test_a_node_contract_can_declare_its_own_platform(store, tmp_path) -> None:
     project = _project(store, tmp_path)
-    node = store.create_node(project["id"], "root", "system", contract={"platform": "macos"})
+    node = store.create_node(project["id"], "root", "project", contract={"platform": "macos"})
     assert node_platform(store, store.get_node(node)) == MACOS
 
 
 def test_subtree_detects_a_macos_descendant(store, tmp_path) -> None:
     project = _project(store, tmp_path)
-    root = store.create_node(project["id"], "root", "system", contract={"components": []})
+    root = store.create_node(project["id"], "root", "project", contract={"components": []})
     mid = store.create_node(project["id"], "mid", "component", parent_id=root)
-    leaf = store.create_node(project["id"], "leaf", "leaf", parent_id=mid,
+    leaf = store.create_node(project["id"], "leaf", "component", parent_id=mid,
                              contract={"platform": "macos"})
     assert subtree_has_platform(store, project["id"], mid, MACOS) is True
     assert subtree_has_platform(store, project["id"], root, MACOS) is True
     assert subtree_has_platform(store, project["id"], leaf, MACOS) is True
-    other = store.create_node(project["id"], "other", "leaf", parent_id=root)
+    other = store.create_node(project["id"], "other", "component", parent_id=root)
     assert subtree_has_platform(store, project["id"], other, MACOS) is False
 
 
 def test_route_requires_remote_to_be_enabled(store, tmp_path) -> None:
     disabled = _project(store, tmp_path, enabled=False)
     assert remote_enabled(disabled) is False
-    node = store.create_node(disabled["id"], "root", "system", contract={"platform": "macos"})
+    node = store.create_node(disabled["id"], "root", "project", contract={"platform": "macos"})
     remote, reason = route_for(disabled, store.get_node(node), "verify", store=store)
     assert remote is False and "disabled" in reason
 
 
 def test_route_matrix(store, tmp_path) -> None:
     project = _project(store, tmp_path)
-    root = store.create_node(project["id"], "root", "system",
+    root = store.create_node(project["id"], "root", "project",
                              contract={"components": [{"name": "mac-bit", "platform": "macos"},
                                                       {"name": "portable", "platform": "any"}]})
-    mac = store.get_node(store.create_node(project["id"], "mac-bit", "leaf", parent_id=root))
-    portable = store.get_node(store.create_node(project["id"], "portable", "leaf", parent_id=root))
+    mac = store.get_node(store.create_node(project["id"], "mac-bit", "component", parent_id=root))
+    portable = store.get_node(store.create_node(project["id"], "portable", "component", parent_id=root))
     integration = store.get_node(store.create_node(project["id"], "root-integration", "integration",
                                                    parent_id=root))
 
@@ -87,9 +87,9 @@ def test_route_matrix(store, tmp_path) -> None:
 
 def test_route_for_an_integration_node_in_a_portable_subtree(store, tmp_path) -> None:
     project = _project(store, tmp_path)
-    root = store.create_node(project["id"], "root", "system",
+    root = store.create_node(project["id"], "root", "project",
                              contract={"components": [{"name": "portable", "platform": "any"}]})
-    store.create_node(project["id"], "portable", "leaf", parent_id=root)
+    store.create_node(project["id"], "portable", "component", parent_id=root)
     integration = store.get_node(store.create_node(project["id"], "root-integration", "integration",
                                                    parent_id=root))
     assert route_for(project, integration, "integrate", store=store)[0] is False
@@ -98,14 +98,14 @@ def test_route_for_an_integration_node_in_a_portable_subtree(store, tmp_path) ->
 
 def test_target_for_returns_local_when_not_routed(store, tmp_path) -> None:
     project = _project(store, tmp_path, enabled=False)
-    node = store.get_node(store.create_node(project["id"], "root", "system"))
+    node = store.get_node(store.create_node(project["id"], "root", "project"))
     local = object()
     assert target_for(project, node, "verify", "verify", store=store, local_target=local) is local
 
 
 def test_target_for_requires_a_remote_factory_when_routed(store, tmp_path) -> None:
     project = _project(store, tmp_path)
-    node = store.get_node(store.create_node(project["id"], "root", "system",
+    node = store.get_node(store.create_node(project["id"], "root", "project",
                                             contract={"platform": "macos"}))
     with pytest.raises(RemoteError, match="needs a worker"):
         target_for(project, node, "verify", "verify", store=store)

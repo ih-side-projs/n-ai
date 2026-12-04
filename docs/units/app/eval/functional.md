@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Evaluation harness"
 code_paths = ["nai/eval/*.py", "nai/testing/*.py"]
-hashes = { code = "sha256:0824ed20b66d85d1068f7b4f3eeaf561c25a72733d2e76f595fbe228454704d4", doc = "sha256:0690eb2331e678f2f49847c78b1041014319ad44802a7f2ba198297b8cc27fc9" }
+hashes = { code = "sha256:a4f62cfdefbfc803734d2513ccd031132e473d121ff20333a1de8aa6fb3aa440", doc = "sha256:0690eb2331e678f2f49847c78b1041014319ad44802a7f2ba198297b8cc27fc9" }
 +++
 
 # Evaluation harness

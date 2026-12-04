@@ -227,7 +227,7 @@ def run_language_pipeline(
             },
         )
         store.create_node(
-            pid, "root", "system", spec_text=fixture["brief"], objective="Tiny library root"
+            pid, "root", "project", spec_text=fixture["brief"], objective="Tiny library root"
         )
         store.close()
 

@@ -19,7 +19,7 @@ from nai.langs.base import Outcome
 from nai.langs.python import PythonAdapter
 
 PROJECT = {"name": "Tiny Lib", "settings": {}}
-NODE = {"name": "text-normalizer", "kind": "leaf"}
+NODE = {"name": "text-normalizer", "kind": "component"}
 CONTRACT = {
     "components": [
         {

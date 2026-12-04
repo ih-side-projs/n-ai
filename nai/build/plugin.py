@@ -115,7 +115,7 @@ def _ensure_integration_nodes(
 
     created = False
     for parent in nodes:
-        if parent.get("kind") not in ("system", "subsystem", "application", "component"):
+        if parent.get("kind") not in ("project", "application", "component"):
             continue
         children = by_parent.get(parent["id"], [])
         non_int = [c for c in children if c.get("kind") != "integration"]
@@ -292,8 +292,7 @@ def plan(pc: Any) -> None:
                 store.transition_node_status(nid, "escalated", note="Failure ladder exhausted (BLD-9)")
             continue
 
-        # A component with no children is a leaf for build purposes. Decompose
-        # currently emits leaf nodes with kind="component".
+        # A leaf is derived, not stored: a component with no children (migration 0012).
         effective_kind = "leaf" if kind == "component" and not store.list_nodes(project_id, parent_id=nid) else kind
 
         # 3. Optional review job for done leaf nodes (BLD-11)

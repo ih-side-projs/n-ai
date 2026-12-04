@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Command line and self-check"
 code_paths = ["nai/__init__.py", "nai/__main__.py", "nai/cli.py", "nai/doctor.py", "nai/layout_cli.py", "nai/project_cli.py", "nai/langs_cli.py"]
-hashes = { code = "sha256:6579920513642476c6bfa08ad4ec17e08a501a8eb3970d305ef9639226fca45e", doc = "sha256:696c9068f353e713928b7dcc94b99a4ba3e901c4d773d2b2750d92d215f6a2ed" }
+hashes = { code = "sha256:44c0a870b1ba2c4327eed452510a051f142d2f0b49154d33097c946a7ba1ffb1", doc = "sha256:696c9068f353e713928b7dcc94b99a4ba3e901c4d773d2b2750d92d215f6a2ed" }
 +++
 
 # Command line and self-check

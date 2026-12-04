@@ -124,7 +124,7 @@ def test_SCH1_planner_creates_first_job_for_idle_ready_nodes_and_readiness_is_ap
 
     def planner(pc):
         for n in pc.idle_ready_nodes():
-            if n["kind"] == "leaf":
+            if n["kind"] == "component" and n.get("parent_id"):
                 seen.append(n["name"])
                 store.create_job(pc.project["id"], "implement", "coder", node_id=n["id"])
     done = []

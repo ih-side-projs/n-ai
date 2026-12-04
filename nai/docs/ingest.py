@@ -29,7 +29,7 @@ from . import check, gitsafe, markdown, tree
 from .model import DocsError, Unit
 from .tree import DocTree, Finding
 
-LEVEL_KIND = {"project": "system", "application": "application", "component": "component"}
+LEVEL_KIND = {"project": "project", "application": "application", "component": "component"}
 STALE_FROM = ("approved", "ready", "running", "verifying", "done", "failed", "blocked", "escalated", "awaiting_approval")
 #: Stray markdown that suggests docs exist in another format (reported as a proposal, never ingested).
 CANDIDATE_DOCS = ("README.md", "SPEC.md", "DESIGN.md", "ARCHITECTURE.md", "docs/*.md", "doc/*.md")
@@ -324,6 +324,14 @@ def _apply(store: Any, t: DocTree, project_id: str, report: ImportReport) -> Non
     report.orphaned = _orphans(store, project_id, t)
 
 
+def _strip_heading(body: str) -> str:
+    """A project functional body without its leading ``# Title`` line (the rest is the brief)."""
+    lines = body.strip().splitlines()
+    if lines and lines[0].startswith("# "):
+        lines = lines[1:]
+    return "\n".join(lines).strip()
+
+
 def sync_project(store: Any, project: dict[str, Any]) -> list[str]:
     """Re-ingest a generated project's unit docs that changed outside the runner (docs are canonical).
 
@@ -341,27 +349,39 @@ def sync_project(store: Any, project: dict[str, Any]) -> list[str]:
         return []
     t = tree.load(Path(workspace), root)
     changed: list[str] = []
+    single = bool(getattr(store, "project_single_app", lambda _pid: False)(project["id"]))
     for unit in sorted(t.units.values(), key=lambda u: u.id):
         node = store.node_by_doc_id(project["id"], unit.id)
+        prefix = ""
+        if node is None and single and unit.level == "project":
+            # A single-application project's project unit is backed by the root (brief + ``project.*`` hashes).
+            roots = store.list_nodes(project["id"], parent_id=None) or []
+            node, prefix = (roots[0] if roots else None), emit.PROJECT_PREFIX
         if node is None:
             continue
-        new = {kind: markdown.normalized_hash(doc.body) for kind, doc in sorted(unit.docs.items())}
+        new = {prefix + kind: markdown.normalized_hash(doc.body) for kind, doc in sorted(unit.docs.items())}
         old = node.get("doc_hashes") or {}
-        diff = sorted(kind for kind, value in new.items() if old.get(kind) != value)
+        diff = sorted(kind[len(prefix):] for kind, value in new.items() if old.get(kind) != value)
         if not diff:
             continue
         functional = unit.docs.get("functional")
-        if "functional" in diff and functional is not None:
-            body = functional.body.strip() + "\n"
-            if body.strip() != str(node.get("spec_text") or "").strip():
-                store.update_node_spec(node["id"], body)
-        interface = unit.docs.get("interface")
-        if "interface" in diff and interface is not None:
-            contract = emit.contract_from_body(interface.body)
-            if contract is not None and contract != (node.get("contract") or {}):
-                store.update_node_contract(node["id"], contract)
+        if prefix:
+            if "functional" in diff and functional is not None:
+                brief = _strip_heading(functional.body)
+                if brief != str(project.get("brief") or "").strip():
+                    store.update_project(project["id"], brief=brief)
+        else:
+            if "functional" in diff and functional is not None:
+                body = functional.body.strip() + "\n"
+                if body.strip() != str(node.get("spec_text") or "").strip():
+                    store.update_node_spec(node["id"], body)
+            interface = unit.docs.get("interface")
+            if "interface" in diff and interface is not None:
+                contract = emit.contract_from_body(interface.body)
+                if contract is not None and contract != (node.get("contract") or {}):
+                    store.update_node_contract(node["id"], contract)
         current = store.get_node(node["id"]) or node
-        store.set_node_doc(node["id"], unit.id, {**(current.get("doc_hashes") or {}), **new})
+        store.set_node_doc(node["id"], str(current.get("doc_id") or unit.id), {**(current.get("doc_hashes") or {}), **new})
         store.record_event(project["id"], "docs.ingested", f"Unit docs changed outside the runner: {', '.join(diff)}",
                            node_id=node["id"], data={"unit": unit.id, "docs": diff})
         changed.append(unit.id)

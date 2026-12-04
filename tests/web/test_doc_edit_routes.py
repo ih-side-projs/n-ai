@@ -16,7 +16,7 @@ def web(tmp_path: Path):
     store = Store(db_path, read_only=False)
     try:
         pid = store.create_project("Doc Edit", "brief", output_root=str(tmp_path / "out"))
-        root = store.create_node(pid, "root", "system", spec_text="# Root\n\nOriginal spec.")
+        root = store.create_node(pid, "root", "project", spec_text="# Root\n\nOriginal spec.")
     finally:
         store.close()
     client = TestClient(create_app(db_path))

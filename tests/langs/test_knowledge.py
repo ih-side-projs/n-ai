@@ -65,7 +65,7 @@ def test_load_section_rejects_unknown_sections():
 def _pack(tmp_path: Path, job_kind: str | None):
     store = FakeStore(tmp_path)
     pid = store.create_project("demo", workspace_path=str(tmp_path))
-    node_id = store.create_node(pid, "api", "leaf", objective="API layer", spec_text="- R1: Do it.")
+    node_id = store.create_node(pid, "api", "component", objective="API layer", spec_text="- R1: Do it.")
     return assemble_context_pack(
         store,
         store.get_project(pid),
@@ -108,7 +108,7 @@ def test_context_pack_style_guide_comes_from_the_adapter(tmp_path: Path):
     try:
         store = FakeStore(tmp_path)
         pid = store.create_project("demo", workspace_path=str(tmp_path), settings={"language": "stubish"})
-        node_id = store.create_node(pid, "api", "leaf", objective="API")
+        node_id = store.create_node(pid, "api", "component", objective="API")
         pack = assemble_context_pack(
             store, store.get_project(pid), store.get_node(node_id), TargetEnv(),
             coder_ctx_limit=32768, workspace_root=tmp_path, job_kind="implement",

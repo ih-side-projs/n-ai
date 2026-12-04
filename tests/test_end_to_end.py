@@ -64,7 +64,7 @@ def test_brief_to_spec_build_done(tmp_path: Path):
         store = Store(db, read_only=False)
         pid = store.create_project("Demo", "Build a tiny thing", workspace_path=tmp_path / "ws",
                                    settings={"model_profile": "stub"})
-        store.create_node(pid, "root", "system", objective="Root")
+        store.create_node(pid, "root", "project", objective="Root")
         store.close()
 
         from nai.llm import LLM

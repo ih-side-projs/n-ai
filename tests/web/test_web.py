@@ -21,7 +21,7 @@ def web_db(tmp_path: Path):
             "Dashboard sample", "A local-only project brief", workspace_path=workspace,
             settings={"model_profile": "local-qwen", "budget": {"max_tokens": 50000}},
         )
-        root_id = store.create_node(project_id, "sample-app", "system", objective="A tiny application", spec_text="# Sample\n\nA **working** sample.")
+        root_id = store.create_node(project_id, "sample-app", "project", objective="A tiny application", spec_text="# Sample\n\nA **working** sample.")
         store.replace_requirements(root_id, [{"id": "R1", "text": "Returns a value", "testable": True}])
         store.upsert_test_record(root_id, "tests/test_sample.py", ["R1"], "deadbeef", last_result="pass")
         job_id = store.create_job(project_id, "implement", "coder", node_id=root_id, attempt=2)
@@ -86,7 +86,7 @@ def test_project_pages_logs_metrics_and_artifacts(web_db):
     assert metrics["tokens_in"] == 120
     assert metrics["tokens_out"] == 35
     assert metrics["retries"] == 1
-    assert metrics["by_node_kind"]["system"]["retries"] == 1
+    assert metrics["by_node_kind"]["project"]["retries"] == 1
     assert metrics["by_model"]["qwen-coder"]["tokens_in"] == 120
     assert metrics["model_swaps"]["available"] is False
 
@@ -109,7 +109,8 @@ def test_workspace_file_browser_and_traversal_protection(web_db):
 
     listed = client.get(f"/api/projects/{project_id}/files").json()["files"]
     assert [entry["path"] for entry in listed] == [
-        "README.md", "specs/design.md", "specs/functional.md", "specs/interface.md"]
+        "README.md", "specs/app/design.md", "specs/app/functional.md", "specs/app/interface.md",
+        "specs/design.md", "specs/functional.md", "specs/interface.md"]
     viewed = client.get(f"/projects/{project_id}/files/README.md")
     assert viewed.status_code == 200
     assert "Read me." in viewed.text
@@ -157,6 +158,7 @@ def test_project_files_skips_hidden_paths_and_safe_path_rejects_symlinks(web_db,
     (workspace / ".private").mkdir()
     (workspace / ".private" / "secret.txt").write_text("secret")
     assert [f["path"] for f in _list_project_files(workspace)] == [
+        "specs/app/design.md", "specs/app/functional.md", "specs/app/interface.md",
         "specs/design.md", "specs/functional.md", "specs/interface.md", "visible.txt"]
     with pytest.raises(Exception):
         _safe_workspace_path(workspace, "../outside", allow_hidden=False)

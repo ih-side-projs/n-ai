@@ -153,7 +153,7 @@ def register(app, ctx: AppContext) -> None:
             except (ValueError, StoreError) as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
             root_id = store.create_node(
-                pid, "root", "system",
+                pid, "root", "project",
                 objective=description or f"Root specification for {name}",
                 spec_text=uploaded_spec or description,
             )

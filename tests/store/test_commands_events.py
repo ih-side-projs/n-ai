@@ -9,7 +9,7 @@ def test_read_only_query_connection_can_only_enqueue_command(tmp_path):
     db = tmp_path / "nai.sqlite3"
     with Store(db) as writer:
         project = writer.create_project("web")
-        node = writer.create_node(project, "web-root", "system")
+        node = writer.create_node(project, "web-root", "project")
     with Store(db, read_only=True) as web_store:
         assert web_store.get_project(project)["name"] == "web"
         command = web_store.enqueue_command(project, "retry_node", node_id=node, payload={"reason": "manual"})

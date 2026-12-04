@@ -9,7 +9,7 @@ def _mark_done(store, node_id):
 
 
 def test_status_machine_accepts_documented_happy_path_and_records_built_hash(store, project):
-    node = store.create_node(project, "root", "system", spec_text="initial")
+    node = store.create_node(project, "root", "project", spec_text="initial")
     _mark_done(store, node)
     row = store.get_node(node)
     assert row["status"] == "done"
@@ -21,7 +21,7 @@ def test_status_machine_accepts_documented_happy_path_and_records_built_hash(sto
 
 
 def test_invalid_transition_is_audited_even_though_it_raises(store, project):
-    node = store.create_node(project, "root", "system")
+    node = store.create_node(project, "root", "project")
     with pytest.raises(InvalidTransition, match="draft -> done"):
         store.transition_node_status(node, "done")
     rejected = [e for e in store.list_events(project, node_id=node) if e["type"] == "node.transition_rejected"]
@@ -32,9 +32,9 @@ def test_invalid_transition_is_audited_even_though_it_raises(store, project):
 
 
 def test_spec_change_marks_done_node_and_transitive_dependents_stale(store, project):
-    root = store.create_node(project, "root", "system", contract={"version": 1})
-    first = store.create_node(project, "first", "leaf", parent_id=root, spec_text="A v1")
-    second = store.create_node(project, "second", "leaf", parent_id=root, spec_text="B", depends_on=[first])
+    root = store.create_node(project, "root", "project", contract={"version": 1})
+    first = store.create_node(project, "first", "component", parent_id=root, spec_text="A v1")
+    second = store.create_node(project, "second", "component", parent_id=root, spec_text="B", depends_on=[first])
     _mark_done(store, first)
     _mark_done(store, second)
     first_hash = store.get_node(first)["content_hash"]
@@ -55,7 +55,7 @@ def test_spec_change_marks_done_node_and_transitive_dependents_stale(store, proj
 
 
 def test_parent_contract_change_stales_children(store, project):
-    root = store.create_node(project, "root", "system", contract={"entities": []})
+    root = store.create_node(project, "root", "project", contract={"entities": []})
     child = store.create_node(project, "child", "component", parent_id=root, spec_text="child spec")
     _mark_done(store, child)
     previous = store.get_node(child)["content_hash"]
@@ -73,9 +73,9 @@ def test_hashing_is_canonical_and_dependency_order_is_explicit():
 
 
 def test_dependency_cycle_rolls_back_and_non_sibling_dependency_is_rejected(store, project):
-    root = store.create_node(project, "root", "system")
-    a = store.create_node(project, "a", "leaf", parent_id=root)
-    b = store.create_node(project, "b", "leaf", parent_id=root)
+    root = store.create_node(project, "root", "project")
+    a = store.create_node(project, "a", "component", parent_id=root)
+    b = store.create_node(project, "b", "component", parent_id=root)
     store.set_node_dependencies(a, [b])
     with pytest.raises(DependencyCycleError):
         store.set_node_dependencies(b, [a])
@@ -83,14 +83,14 @@ def test_dependency_cycle_rolls_back_and_non_sibling_dependency_is_rejected(stor
 
     # A node under a different project cannot be a dependency either.
     other_project = store.create_project("other")
-    other_parent = store.create_node(other_project, "other-root", "system")
-    other_child = store.create_node(other_project, "other-child", "leaf", parent_id=other_parent)
+    other_parent = store.create_node(other_project, "other-root", "project")
+    other_child = store.create_node(other_project, "other-child", "component", parent_id=other_parent)
     with pytest.raises(DependencyError, match="siblings"):
         store.set_node_dependencies(a, [other_child])
 
 
 def test_hash_recompute_is_idempotent(store, project):
-    root = store.create_node(project, "root", "system")
+    root = store.create_node(project, "root", "project")
     before = store.get_node(root)["content_hash"]
     result = store.recompute_project_hashes(project)
     assert result[root] == before
@@ -98,7 +98,7 @@ def test_hash_recompute_is_idempotent(store, project):
 
 
 def test_spec_change_on_design_node_updates_hash_without_staling(store, project):
-    node = store.create_node(project, "root", "system", spec_text="before")
+    node = store.create_node(project, "root", "project", spec_text="before")
     old_hash = store.get_node(node)["content_hash"]
     store.update_node_spec(node, "after")
     row = store.get_node(node)

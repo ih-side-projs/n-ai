@@ -24,8 +24,8 @@ def env(tmp_path: Path):
     store = Store(tmp_path / "db.sqlite", read_only=False)
     pid = store.create_project("Commands", "brief", output_root=str(tmp_path / "out"))
     project = store.get_project(pid)
-    root = store.create_node(pid, "root", "system", spec_text="# Root\n\nRoot purpose.")
-    app = store.create_node(pid, "app", "application", parent_id=root, spec_text="# App\n\nApp purpose.")
+    root = store.create_node(pid, "root", "project", spec_text="# Root\n\nRoot purpose.")
+    app = store.create_node(pid, "web", "application", parent_id=root, spec_text="# App\n\nApp purpose.")
     comp = store.create_node(pid, "comp", "component", parent_id=app, spec_text="# Comp\n\nComp purpose.")
     runner = Runner(store, None, sched=SchedConfig(poll_seconds=0.01), state_dir=tmp_path / "state")
 
@@ -64,7 +64,7 @@ def test_edit_doc_applies_body_and_rejects_bad_payloads(env) -> None:
 
 def test_edit_doc_rejects_node_from_another_project(env) -> None:
     other_pid = env.store.create_project("Other", "brief", output_root=str(env.tmp_path / "out"))
-    other_root = env.store.create_node(other_pid, "root", "system", spec_text="# Other")
+    other_root = env.store.create_node(other_pid, "root", "project", spec_text="# Other")
 
     error = env.runner.commands.process({
         "project_id": env.pid, "node_id": other_root, "action": "edit_doc",

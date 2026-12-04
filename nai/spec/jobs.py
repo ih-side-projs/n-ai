@@ -106,12 +106,13 @@ def _guard_manifest(ctx: Any, ws_root: Path) -> Any | None:
 def _spec_dir(ws_root: Path, node: dict[str, Any]) -> Path:
     return layout.node_dir(ws_root, str(node.get("path") or ""))
 
-def _read_spec_file(ws_root: Path, node: dict[str, Any], project: dict[str, Any] | None = None) -> str:
+def _read_spec_file(ws_root: Path, node: dict[str, Any], project: dict[str, Any] | None = None, *,
+                    single_app: bool = False) -> str:
     """The node's spec as canonical text: its functional unit doc, else the stored spec_text."""
     if project is not None:
         from ..docs import emit
 
-        body, _hash = emit.read_doc(ws_root, project, node, "functional")
+        body, _hash = emit.read_doc(ws_root, project, node, "functional", single_app=single_app)
         if body.strip():
             return body.strip() + "\n"
     return str(node.get("spec_text") or "")
@@ -564,7 +565,8 @@ def handle_lint(ctx: Any) -> Any:
     ctx.check()
     node = ctx.node
     ws_root = _workspace_root(ctx)
-    spec_text = _read_spec_file(ws_root, node, ctx.project)
+    single = bool(ctx.project and getattr(ctx.store, "project_single_app", lambda _pid: False)(ctx.project["id"]))
+    spec_text = _read_spec_file(ws_root, node, ctx.project, single_app=single)
     if not spec_text:
         return _make_job_result(False, error="No spec file found")
     parent_contract = _get_parent_contract(ctx, node)

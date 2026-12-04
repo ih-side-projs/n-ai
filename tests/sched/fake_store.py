@@ -80,6 +80,11 @@ class FakeStore:
     def get_node(self, node_id):
         return copy.deepcopy(self.nodes.get(node_id))
 
+    def project_single_app(self, project_id):
+        """True while a project has no application node (matches the real Store)."""
+        return not any(n["project_id"] == project_id and n["kind"] == "application"
+                       for n in self.nodes.values())
+
     def list_nodes(self, project_id, parent_id=None):
         return [copy.deepcopy(n) for n in self.nodes.values() if n["project_id"] == project_id and n["parent_id"] == parent_id]
 

@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Scheduler and runner"
 code_paths = ["nai/sched/**/*.py"]
-hashes = { code = "sha256:eaa96993096bddf5623f55dce08d275ae8c94a8b01739a768461594598d7952c", doc = "sha256:6ae7429bc24a671210946d9b06ece6dcc7e87de32ac20220da920fcf0dfbff12" }
+hashes = { code = "sha256:01cc6c068c53e3dc6a63b8a1dcd48afff242cf0fc95afb3cc2c3416041ce04fb", doc = "sha256:6ae7429bc24a671210946d9b06ece6dcc7e87de32ac20220da920fcf0dfbff12" }
 +++
 
 # Scheduler and runner

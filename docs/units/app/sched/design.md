@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:eaa96993096bddf5623f55dce08d275ae8c94a8b01739a768461594598d7952c", doc = "sha256:c4f8bba8e65256dbb087c2290dad1b121b5a6c574255601d2bdabfebcd763456" }
+hashes = { code = "sha256:01cc6c068c53e3dc6a63b8a1dcd48afff242cf0fc95afb3cc2c3416041ce04fb", doc = "sha256:c4f8bba8e65256dbb087c2290dad1b121b5a6c574255601d2bdabfebcd763456" }
 +++
 
 # Scheduler and runner: design

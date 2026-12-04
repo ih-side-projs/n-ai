@@ -58,7 +58,7 @@ def noop(ctx):
     return JobResult.success()
 
 
-def make_node(store, pid, name="n", status="ready", *, kind="leaf", parent_id=None, depends_on=(), attempts=0):
+def make_node(store, pid, name="n", status="ready", *, kind="component", parent_id=None, depends_on=(), attempts=0):
     """Create a node and walk it along legal edges to `status`.
 
     The Store enforces one root per project; attach additional nodes under the
@@ -68,15 +68,6 @@ def make_node(store, pid, name="n", status="ready", *, kind="leaf", parent_id=No
         roots = store.list_nodes(pid, parent_id=None)
         if roots:
             parent_id = roots[0]["id"]
-            # walk_nodes only recurses into non-leaf parents
-            root = store.get_node(parent_id)
-            if root and root.get("kind") == "leaf":
-                root["kind"] = "component"
-                if hasattr(store, "_transaction"):
-                    with store._transaction() as conn:
-                        conn.execute("UPDATE nodes SET kind='component' WHERE id=?", (parent_id,))
-                elif hasattr(store, "nodes") and parent_id in store.nodes:
-                    store.nodes[parent_id]["kind"] = "component"
     nid = store.create_node(pid, name, kind, parent_id=parent_id, depends_on=depends_on)
     path = {"draft": [], "awaiting_approval": ["awaiting_approval"], "approved": ["awaiting_approval", "approved"],
             "ready": ["awaiting_approval", "approved", "ready"], "running": ["awaiting_approval", "approved", "ready", "running"],

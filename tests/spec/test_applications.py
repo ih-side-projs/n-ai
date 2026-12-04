@@ -14,7 +14,7 @@ class _Store:
     def __init__(self) -> None:
         self.settings: dict = {}
         self.nodes: list[dict] = [
-            {"id": "root", "name": "root", "kind": "system", "status": "draft",
+            {"id": "root", "name": "root", "kind": "project", "status": "draft",
              "parent_id": None, "contract": {}, "spec_text": "", "settings": {}}
         ]
         self.created_jobs: list[tuple[str, str | None]] = []

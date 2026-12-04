@@ -14,7 +14,7 @@ def _multi_app_project(tmp_path):
     ws = tmp_path / "ws"
     ws.mkdir()
     pid = store.create_project("Multi", "brief", workspace_path=ws, settings={"language": ""})
-    root = store.create_node(pid, "root", "system")
+    root = store.create_node(pid, "root", "project")
     server = store.create_node(pid, "server-daemon", "application", parent_id=root,
                                settings={"language": "go", "package_name": "server-daemon"})
     router = store.create_node(pid, "router", "component", parent_id=server)
@@ -62,7 +62,7 @@ def test_single_application_projects_keep_the_flat_workspace(tmp_path):
     ws.mkdir()
     try:
         pid = store.create_project("Flat", "brief", workspace_path=ws, settings={"language": "python"})
-        root = store.create_node(pid, "root", "system")
+        root = store.create_node(pid, "root", "project")
         comp = store.create_node(pid, "core", "component", parent_id=root)
         project = store.get_project(pid)
         ctx = _ctx(project, store.get_node(comp), store)
@@ -77,7 +77,7 @@ def test_an_undecided_application_blocks_the_build_with_a_clear_message(tmp_path
     store = Store(tmp_path / "undecided.sqlite3", read_only=False)
     try:
         pid = store.create_project("Undecided", "brief", settings={"language": ""})
-        root = store.create_node(pid, "root", "system")
+        root = store.create_node(pid, "root", "project")
         app = store.create_node(pid, "phone-ui", "application", parent_id=root)
         comp = store.create_node(pid, "job-list", "component", parent_id=app)
         project = store.get_project(pid)

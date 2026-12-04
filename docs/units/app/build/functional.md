@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Build pipeline"
 code_paths = ["nai/build/__init__.py", "nai/build/plugin.py"]
-hashes = { code = "sha256:19fe5e5e29441d4f52c8cd2efa3c8c4d819d472c6aa68126c1ec44d31a814d8a", doc = "sha256:8c881437a8cebc715de5c84c40acfd9813f2b3808426da590bd49b7a415b2181" }
+hashes = { code = "sha256:34a13fa84aa20aced7b2ac9f78e0b262eb920011da3aae7166b41346228e938d", doc = "sha256:8c881437a8cebc715de5c84c40acfd9813f2b3808426da590bd49b7a415b2181" }
 +++
 
 # Build pipeline

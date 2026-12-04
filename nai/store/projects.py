@@ -170,6 +170,10 @@ class ProjectsMixin(StoreBase):
                 (values["name"], values["brief"], values["workspace_path"], values["status"], values["settings_json"], project_id),
             )
             self._insert_event(conn, project_id, event_type="project.updated", message="Project details updated")
+        if values["name"] != current["name"] or values["brief"] != current["brief"]:
+            # A single-application project's project unit shows the name and brief.
+            for root in self.list_nodes(project_id, parent_id=None):
+                self.refresh_unit_docs(root["id"])
 
     def set_project_status(self, project_id: str, status: str) -> None:
         """Single validated entry point for owner/runtime project lifecycle changes."""
@@ -379,26 +383,48 @@ class ProjectsMixin(StoreBase):
             # `nai project import` is how they sync, so N-AI never writes a second copy.
             return {}
         workspace = Path(project["workspace_path"])
+        single = self.project_single_app(node["project_id"])
+        if node.get("kind") == "application" and node.get("parent_id"):
+            root = self.get_node(node["parent_id"]) or {}
+            if root and not root.get("parent_id") and root.get("doc_id") != emit.unit_id(project, ""):
+                # The first real application: the root stops being the stand-in application unit first, so it
+                # releases that doc id and its files before an application (possibly named "app") is written.
+                self.refresh_unit_docs(root["id"])
         parent_unit = ""
         if node.get("parent_id"):
-            parent = self.get_node(node["parent_id"])
-            parent_unit = emit.unit_id(project, str((parent or {}).get("path") or ""))
+            parent = self.get_node(node["parent_id"]) or {}
+            parent_unit = emit.unit_id(project, emit.doc_path(parent, single))
         uses = []
         for dep in node.get("depends_on") or []:
             dep_node = self.get_node(dep)
             if dep_node is not None:
-                uses.append(emit.unit_id(project, str(dep_node.get("path") or "")))
+                uses.append(emit.unit_id(project, emit.doc_path(dep_node, single)))
         try:
-            hashes = emit.write_node_docs(workspace, project, node, parent_unit=parent_unit, uses=uses)
+            hashes = emit.write_node_docs(workspace, project, node, parent_unit=parent_unit, uses=uses,
+                                          single_app=single)
+            owner = self.node_by_doc_id(node["project_id"], emit.unit_id(project, emit.APP_SEGMENT))
+            removed = (not single and not node.get("parent_id")
+                       and (owner is None or owner["id"] == node_id)
+                       and emit.remove_synthetic_app(workspace, project))
         except (OSError, ValueError, DocsError, paths.LayoutError) as exc:
             self.record_event(node["project_id"], "docs.write_failed", f"Unit docs not written: {exc}",
                               node_id=node_id, level="warning")
             return {}
-        uid = emit.unit_id(project, str(node.get("path") or ""))
+        uid = emit.unit_id(project, emit.doc_path(node, single))
         with self._transaction() as conn:
             conn.execute("UPDATE nodes SET doc_id=?, doc_hashes_json=? WHERE id=?",
                          (uid, _json_object(hashes, "doc hashes"), node_id))
+        if removed:
+            self.record_event(node["project_id"], "docs.layout_changed",
+                              "Project has applications now: the single-application unit docs were removed",
+                              node_id=node_id)
         return hashes
+
+    def project_single_app(self, project_id: str) -> bool:
+        """True while a project has no `application` node: its root's spec is then the application's."""
+        row = self.conn.execute("SELECT 1 FROM nodes WHERE project_id=? AND kind='application' LIMIT 1",
+                                (project_id,)).fetchone()
+        return row is None
 
     def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None:
         """Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest."""

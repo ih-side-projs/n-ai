@@ -172,7 +172,7 @@ def test_import_rejects_a_bundle_with_an_unsupported_language(tmp_path: Path):
     bundle = tmp_path / "bundle"
     with Store(source_db) as source:
         project_id = source.create_project("Exportable", "brief", output_root=tmp_path / "out")
-        source.create_node(project_id, "root", "system", spec_text="# Root\n")
+        source.create_node(project_id, "root", "project", spec_text="# Root\n")
         source.export_project(project_id, bundle)
 
     manifest_file = bundle / "manifest.json"
@@ -191,7 +191,7 @@ def test_import_defaults_the_language_for_older_bundles(tmp_path: Path):
     bundle = tmp_path / "bundle"
     with Store(source_db) as source:
         project_id = source.create_project("Legacy Bundle", "brief", output_root=tmp_path / "out")
-        source.create_node(project_id, "root", "system", spec_text="# Root\n")
+        source.create_node(project_id, "root", "project", spec_text="# Root\n")
         source.export_project(project_id, bundle)
 
     manifest_file = bundle / "manifest.json"

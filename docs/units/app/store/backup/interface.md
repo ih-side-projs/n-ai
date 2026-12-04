@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.layout", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:4047e6b4fc1462ed38691b6ab4f0a62ab8ad090f8c62f5b73adb38af0c6ac703", doc = "sha256:06c15de9ad1d05017bd576a23100fcdb6acdf895f9b713aa8a73d69c3b3baccc" }
+hashes = { code = "sha256:3eb1e549dd60c797329331b60c4d725ec7b737abb8a06f20b20444126028065e", doc = "sha256:5931169ecb7ecf7f00770a36c11f02149d8d2c66922151dd0799dd674373128d" }
 +++
 
 # Backups and export/import: interface
@@ -30,6 +30,6 @@ class BackupMixin(StoreBase):
     def import_project(self, source: str | Path, *, workspace_path: str | Path | None=None, project_id: str | None=None) -> str: ...
         # Import a directory or zip project bundle, remapping all primary ids.
 
-# re-exports: Any, ExportImportError, Path, StoreBase, StoreError, TYPE_CHECKING, canonical_json, datetime, layout, manifest, new_id, paths, timezone, utc_now
+# re-exports: Any, ExportImportError, LEGACY_NODE_KINDS, Path, StoreBase, StoreError, TYPE_CHECKING, canonical_json, datetime, layout, manifest, new_id, paths, timezone, utc_now
 ```
 

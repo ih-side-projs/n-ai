@@ -6,7 +6,7 @@ level = "component"
 doc = "interface"
 status = "unreviewed"
 interface_source = "code"
-hashes = { code = "sha256:19fe5e5e29441d4f52c8cd2efa3c8c4d819d472c6aa68126c1ec44d31a814d8a", doc = "sha256:0cf2549123e218244f8dac939940eaa9d7a35b97a435b68dc46d386232d574ea" }
+hashes = { code = "sha256:34a13fa84aa20aced7b2ac9f78e0b262eb920011da3aae7166b41346228e938d", doc = "sha256:0cf2549123e218244f8dac939940eaa9d7a35b97a435b68dc46d386232d574ea" }
 +++
 
 # Build pipeline: interface

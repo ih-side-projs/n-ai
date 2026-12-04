@@ -780,7 +780,7 @@ class Runner:
 
                 # Older builds could promote an unapproved root from stale to
                 # ready after intake. Repair that impossible design state.
-                if (n.get("kind") == "system" and not n.get("parent_id")
+                if (n.get("kind") == "project" and not n.get("parent_id")
                         and n.get("status") in ("ready", "running", "verifying")
                         and not n.get("contract")
                         and not self.store.list_approvals(n["id"])

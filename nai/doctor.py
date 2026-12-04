@@ -498,7 +498,7 @@ def check_store() -> CheckResult:
             store = store_mod.Store(Path(tmp) / "doctor.sqlite3")
             try:
                 pid = store.create_project("doctor", "self check")
-                store.create_node(pid, "root", "system", objective="self check", spec_text="# root")
+                store.create_node(pid, "root", "project", objective="self check", spec_text="# root")
             finally:
                 store.close()
     except Exception as exc:  # noqa: BLE001

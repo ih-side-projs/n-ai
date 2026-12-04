@@ -83,7 +83,7 @@ def _setup_project_and_leaf(tmp_path: Path, *, extra_settings: dict | None = Non
             }
         ],
     }
-    root_id = store.create_node(pid, "calc-sys", "system", contract=contract)
+    root_id = store.create_node(pid, "calc-sys", "project", contract=contract)
     store.transition_node_status(root_id, "awaiting_approval")
     store.transition_node_status(root_id, "approved")
     store.add_approval(root_id, "interfaces", "approved")
@@ -91,7 +91,7 @@ def _setup_project_and_leaf(tmp_path: Path, *, extra_settings: dict | None = Non
     leaf_id = store.create_node(
         pid,
         "adder",
-        "leaf",
+        "component",
         parent_id=root_id,
         objective="Add two integers",
         spec_text="- R1: add(a, b) returns a + b.",

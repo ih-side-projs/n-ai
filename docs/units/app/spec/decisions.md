@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "decisions"
 status = "unreviewed"
-hashes = { code = "sha256:d57283c37d81db086648c21d20690faae4bf4d3bffbceeca4b48cf4f2460b928", doc = "sha256:348f2543da8a322da666a45fc418f58c03f9f4a033cbd01f6d230e35bbd86344" }
+hashes = { code = "sha256:de0f0636ddb1260f575fb79e6a2d062621093040f2c196c6d86b2f1fa6b9f304", doc = "sha256:348f2543da8a322da666a45fc418f58c03f9f4a033cbd01f6d230e35bbd86344" }
 +++
 
 # Spec pipeline: decisions

@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.cli", "nai.app.core.llm", "nai.app.core.text", "nai.app.core.workspace", "nai.app.docs", "nai.app.langs.base", "nai.app.spec", "nai.app.store"]
 interface_source = "code"
-hashes = { code = "sha256:eaa96993096bddf5623f55dce08d275ae8c94a8b01739a768461594598d7952c", doc = "sha256:0e5efbc66be7350c31468448e9719f0595f449077fedf7a77b0f03db82925549" }
+hashes = { code = "sha256:01cc6c068c53e3dc6a63b8a1dcd48afff242cf0fc95afb3cc2c3416041ce04fb", doc = "sha256:0e5efbc66be7350c31468448e9719f0595f449077fedf7a77b0f03db82925549" }
 +++
 
 # Scheduler and runner: interface

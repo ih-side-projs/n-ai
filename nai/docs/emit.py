@@ -5,9 +5,16 @@ Every store write of a node's spec, contract, settings or dependencies goes thro
 Changes made outside the runner (an editor, git) flow back the other way: the spec planner re-ingests any
 doc whose normalised hash differs from the hash recorded at the last write (`nai.docs.ingest.sync_project`).
 
-Mapping (design section 2.1): the root node is the project unit; `application` nodes are application units;
-every other kind is a component unit; integration nodes have no docs (they use their parent's). The node's
-`spec_text` is the functional body verbatim; its contract is a `contract` machine block in interface.md.
+Mapping (design section 2.1, as built in Phase 6b): the tree is always project -> application -> component.
+
+- Multi-application project: the root node is the project unit; `application` nodes are application units.
+- Single-application project (no `application` node): the root node's spec is the application's, so the
+  root backs two units: the project unit (`specs/`, the project brief; hashes kept under ``project.*`` keys)
+  and the application unit (`specs/app/`, the root's spec and contract; the root's ``doc_id``). Its
+  components live under `specs/app/`.
+- Every other kind is a component unit; integration nodes have no docs (they use their parent's).
+
+A node's `spec_text` is its functional body verbatim; its contract is a `contract` block in interface.md.
 """
 from __future__ import annotations
 
@@ -21,6 +28,11 @@ from . import frontmatter, markdown
 from .model import FORMAT_VERSION, DocsError
 
 DOCS_DIR = "specs"
+#: Directory (and id segment) of a single-application project's application unit.
+APP_SEGMENT = "app"
+#: Prefix of the root node's doc-hash keys for the project unit in a single-application project.
+PROJECT_PREFIX = "project."
+DOC_KINDS = ("functional", "design", "interface")
 #: Approval stage -> the doc the owner reviewed.
 STAGE_DOC = {"component-map": "interface", "interfaces": "interface", "component-spec": "functional"}
 
@@ -44,10 +56,21 @@ def unit_dir(project_root: str | Path, node_path: str) -> Path:
     return base.joinpath(*[p for p in str(node_path or "").split("/") if p])
 
 
-def level_for(node: dict[str, Any]) -> str:
+def level_for(node: dict[str, Any], single_app: bool = False) -> str:
+    """Level of the unit holding *node*'s own spec (a single-app root's spec is the application's)."""
     if not node.get("parent_id"):
-        return "project"
+        return "application" if single_app else "project"
     return "application" if node.get("kind") == "application" else "component"
+
+
+def doc_path(node: dict[str, Any], single_app: bool) -> str:
+    """Path (under `specs/`) of the unit holding *node*'s own spec."""
+    path = str(node.get("path") or "")
+    if not single_app:
+        return path if node.get("parent_id") else ""
+    if not node.get("parent_id"):
+        return APP_SEGMENT
+    return f"{APP_SEGMENT}/{path}"
 
 
 def has_docs(node: dict[str, Any]) -> bool:
@@ -80,28 +103,26 @@ def _bodies(node: dict[str, Any]) -> dict[str, str]:
     return {"functional": functional, "design": f"# {title}: design", "interface": interface}
 
 
-def write_node_docs(project_root: str | Path, project: dict[str, Any], node: dict[str, Any], *,
-                    parent_unit: str, uses: list[str]) -> dict[str, str]:
-    """Write (or refresh) one node's unit docs. Returns ``{doc kind: normalised hash}`` of the docs on disk.
-
-    Frontmatter the runner does not own (status, hashes) is preserved, and a file whose body is unchanged is
-    not rewritten, so repeated writes are no-ops."""
-    root = Path(project_root)
-    directory = unit_dir(root, str(node.get("path") or ""))
-    uid = unit_id(project, str(node.get("path") or ""))
-    level = level_for(node)
+def _write_unit(root: Path, directory: Path, bodies: dict[str, str], *, uid: str, parent_unit: str,
+                level: str, title: str, uses: list[str] | None) -> dict[str, str]:
     hashes: dict[str, str] = {}
-    for kind, body in _bodies(node).items():
+    for kind, body in bodies.items():
         path = directory / f"{kind}.md"
         old = _existing(path)
         meta: dict[str, Any] = dict(old[0]) if old else {"status": "unreviewed"}
         meta.update(format_version=FORMAT_VERSION, id=uid, parent=parent_unit, level=level, doc=kind)
         if kind == "functional":
             meta.setdefault("code_paths", [])
-            meta["title"] = _title(node)
+            meta["title"] = title
         if kind == "interface":
-            meta["uses"] = sorted(uses)
+            meta["uses"] = sorted(uses or [])
             meta["interface_source"] = "contract"
+            # Nothing machine-checks an interface without a contract block yet: say so (design 3.4).
+            has_block = "```nai-interface" in body
+            if not has_block and meta.get("status") == "unreviewed":
+                meta["status"] = "unverified"
+            elif has_block and meta.get("status") == "unverified":
+                meta["status"] = "unreviewed"
         text = frontmatter.render(meta) + "\n" + body.strip() + "\n"
         if old is None or path.read_text(encoding="utf-8") != text:
             paths.write_atomic(path, text, root=root)
@@ -109,9 +130,57 @@ def write_node_docs(project_root: str | Path, project: dict[str, Any], node: dic
     return hashes
 
 
-def read_doc(project_root: str | Path, project: dict[str, Any], node: dict[str, Any], kind: str) -> tuple[str, str]:
-    """``(body, normalised hash)`` of one of a node's docs as it is on disk ("", "" if absent)."""
-    path = unit_dir(project_root, str(node.get("path") or "")) / f"{kind}.md"
+def _project_bodies(project: dict[str, Any], node: dict[str, Any]) -> dict[str, str]:
+    title = str(project.get("name") or _title(node)).strip() or "Project"
+    brief = str(project.get("brief") or "").strip() or str(node.get("objective") or "").strip()
+    return {"functional": f"# {title}\n\n{brief}".rstrip(), "design": f"# {title}: design",
+            "interface": f"# {title}: interface"}
+
+
+def write_node_docs(project_root: str | Path, project: dict[str, Any], node: dict[str, Any], *,
+                    parent_unit: str, uses: list[str], single_app: bool = False) -> dict[str, str]:
+    """Write (or refresh) one node's unit docs. Returns ``{doc kind: normalised hash}`` of the docs on disk
+    (for a single-app root, the project unit's hashes are included under ``project.<kind>`` keys).
+
+    Frontmatter the runner does not own (status, hashes) is preserved, and a file whose body is unchanged is
+    not rewritten, so repeated writes are no-ops."""
+    root = Path(project_root)
+    rel = doc_path(node, single_app)
+    project_uid = unit_id(project, "")
+    hashes: dict[str, str] = {}
+    if single_app and not node.get("parent_id"):
+        proj_title = str(project.get("name") or _title(node)).strip() or "Project"
+        project_hashes = _write_unit(root, unit_dir(root, ""), _project_bodies(project, node), uid=project_uid,
+                                     parent_unit="", level="project", title=proj_title, uses=[])
+        hashes.update({PROJECT_PREFIX + k: v for k, v in project_hashes.items()})
+        parent_unit = project_uid
+    level = level_for(node, single_app)
+    hashes.update(_write_unit(root, unit_dir(root, rel), _bodies(node), uid=unit_id(project, rel),
+                              parent_unit=parent_unit if level != "project" else "", level=level,
+                              title=_title(node), uses=uses))
+    return hashes
+
+
+def remove_synthetic_app(project_root: str | Path, project: dict[str, Any]) -> bool:
+    """Delete a single-app project's application unit files once the project has real applications.
+
+    Only files whose frontmatter id is the synthetic application id are removed; anything else is kept."""
+    directory = unit_dir(project_root, APP_SEGMENT)
+    uid = unit_id(project, APP_SEGMENT)
+    removed = False
+    for kind in (*DOC_KINDS, "decisions"):
+        path = directory / f"{kind}.md"
+        found = _existing(path)
+        if found is not None and found[0].get("id") == uid and found[0].get("level") == "application":
+            path.unlink()
+            removed = True
+    return removed
+
+
+def read_doc(project_root: str | Path, project: dict[str, Any], node: dict[str, Any], kind: str, *,
+             single_app: bool = False) -> tuple[str, str]:
+    """``(body, normalised hash)`` of one of a node's own docs as it is on disk ("", "" if absent)."""
+    path = unit_dir(project_root, doc_path(node, single_app)) / f"{kind}.md"
     found = _existing(path)
     if found is None:
         return "", ""

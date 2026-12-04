@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:ae3f64d0960cbf9ef2aa7ad8b1cadb1d70199e51662ece589e9ab6145c1a9c0f", doc = "sha256:adcd2af4cf1bd1a2c2a83f331d36e5b72f7f49d9b863eed5b4f217e7f8004523" }
+hashes = { code = "sha256:413755bc24af79e840c6487cbc4390950e6cb772430c7095e3a8cc65556311d1", doc = "sha256:00c08f7718b87dbf26bc599ce7613e47234f24dc597c65826ce803399e6e2873" }
 +++
 
 # Unit docs tooling: design
@@ -36,5 +36,5 @@ repository config that names programs (fsmonitor, filters, includes, aliases, ..
 `nai.exec` with hooks and fsmonitor disabled; the import branch is created without a checkout.
 
 `emit.py` writes generated projects' docs under `specs/` (spec text as the functional body, contract as
-a `contract` block; integration nodes get none), keeping status frontmatter. `ingest.sync_project` feeds
+a `contract` block; integration nodes get none); a single-app root also backs `specs/app/`. `ingest.sync_project` feeds
 docs whose normalised hash changed back through the store's writers.

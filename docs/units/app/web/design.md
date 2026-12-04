@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:f8cfc24aad95db0709c68a042e1521fa088478a8aac35d1fc68d498cf4ed61ab", doc = "sha256:b67789e90468fa2eb0ba832f44d0c633c42c973e4a2eabef693e0a26549d82b6" }
+hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:b67789e90468fa2eb0ba832f44d0c633c42c973e4a2eabef693e0a26549d82b6" }
 +++
 
 # Web dashboard: design

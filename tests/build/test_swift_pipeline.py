@@ -88,11 +88,11 @@ def _setup(tmp_path: Path, *, platform: str = "any"):
         "scenarios": [{"id": "S1", "title": "Add two integers end-to-end",
                        "steps": [{"caller": "user", "callee": "adder", "call": "add", "fields": ["a", "b"]}]}],
     }
-    root_id = store.create_node(pid, "calc-sys", "system", contract=contract)
+    root_id = store.create_node(pid, "calc-sys", "project", contract=contract)
     store.transition_node_status(root_id, "awaiting_approval")
     store.transition_node_status(root_id, "approved")
     store.add_approval(root_id, "interfaces", "approved")
-    leaf_id = store.create_node(pid, "adder", "leaf", parent_id=root_id, objective="Add two integers",
+    leaf_id = store.create_node(pid, "adder", "component", parent_id=root_id, objective="Add two integers",
                                 spec_text="- R1: add(a, b) returns a + b.")
     store.replace_requirements(leaf_id, [{"id": "R1", "text": "add(a, b) returns a + b", "testable": True}])
     store.transition_node_status(leaf_id, "awaiting_approval")

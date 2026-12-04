@@ -183,7 +183,7 @@ def test_python_library_pipeline_imported_spec_to_done(tmp_path: Path):
                 **FIXTURE["settings"],
             },
         )
-        store.create_node(pid, "root", "system", spec_text=IMPORTED_SPEC, objective="Tiny library root")
+        store.create_node(pid, "root", "project", spec_text=IMPORTED_SPEC, objective="Tiny library root")
         store.close()
 
         llm = LLM(stub.url, "none", stream=False, show_thinking=False)
@@ -242,7 +242,7 @@ def test_python_library_pipeline_imported_spec_to_done(tmp_path: Path):
             assert all(n["status"] == "done" for n in nodes), [
                 (n["name"], n["status"]) for n in nodes
             ]
-            assert by_name["root"]["kind"] == "system"
+            assert by_name["root"]["kind"] == "project"
             assert by_name["text-normalizer"]["kind"] == "component"
             assert by_name["word-counter"]["kind"] == "component"
             integration = by_name["root-integration"]

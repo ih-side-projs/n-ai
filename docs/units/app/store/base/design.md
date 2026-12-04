@@ -5,7 +5,7 @@ parent = "nai.app.store"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:7dd434dbbb481dfa4b2c855ff7966083044de65a2cf0f67954dd97405566fbf6", doc = "sha256:ee66cbc882b33ca7ad910b1961ccacb0e2b454491554f04914baa12594adece9" }
+hashes = { code = "sha256:ed743f1d2baf6b551f8b08281f22bff14831982568009628f8624bb5c7f4a1b0", doc = "sha256:ee66cbc882b33ca7ad910b1961ccacb0e2b454491554f04914baa12594adece9" }
 +++
 
 # Store core: connection, migrations, events: design

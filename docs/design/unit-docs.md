@@ -206,6 +206,14 @@ The tree is recursive: **project → application → component → component …
 - For a single-application project, the application's code stays at the project root, as it
   does today. Only multi-application projects use `apps/<application>/`. The tree is
   uniform; the on-disk code location stays unchanged.
+- **As built (Phase 6b, 2026-12-03).** Migration 0012 collapses the stored kinds to
+  `project`, `application`, `component` and `integration`; bundles exported before it are
+  mapped on import. The explicit application node of a single-application project exists in
+  the *docs* tree, not the store: the root node backs both the project unit (`specs/`, the
+  project name and brief) and the application unit (`specs/app/`, the root's spec and
+  contract; the root's `doc_id`), and its components live under `specs/app/`. The spec and
+  build pipelines are unchanged. When the first real application node is created, the
+  stand-in `specs/app/` unit is removed and the layout becomes the multi-application one.
 
 ### 2.2 Integration nodes: no docs of their own
 
@@ -531,9 +539,8 @@ The shape above was implemented with four deliberate simplifications:
   equal the docs by construction.
 
 Dashboard edits, mark-stale and language changes are runner commands (`edit_doc`,
-`mark_stale`, `set_language`). Imported projects never get N-AI-written docs. The node kinds
-were not collapsed, and single-application projects have no explicit application node; that
-is Phase 6b.
+`mark_stale`, `set_language`). Imported projects never get N-AI-written docs. Phase 6b then collapsed the node kinds and gave single-application
+projects their application unit (section 2.1).
 
 ### 5.2 Why not keep the DB canonical
 

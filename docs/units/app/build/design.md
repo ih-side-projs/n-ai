@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:19fe5e5e29441d4f52c8cd2efa3c8c4d819d472c6aa68126c1ec44d31a814d8a", doc = "sha256:43b4a2aaf5724e03d267958851db69a022d8f3d94fc9b288c7bdf62ac008eaa1" }
+hashes = { code = "sha256:34a13fa84aa20aced7b2ac9f78e0b262eb920011da3aae7166b41346228e938d", doc = "sha256:43b4a2aaf5724e03d267958851db69a022d8f3d94fc9b288c7bdf62ac008eaa1" }
 +++
 
 # Build pipeline: design

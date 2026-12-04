@@ -5,7 +5,7 @@ parent = "nai.app.store"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:9d1af9c6c314912dd27113fc6b2aff0b80953336040838578346500ce073d13f", doc = "sha256:a5b8b99265744a78c8cef7935476d6b38898af1c1ee417dda3e835c285a476f3" }
+hashes = { code = "sha256:489b309edfe8f72980263c9a9259ae8d3eaf5ce2602738d57ebc65682c2348ab", doc = "sha256:a5b8b99265744a78c8cef7935476d6b38898af1c1ee417dda3e835c285a476f3" }
 +++
 
 # Projects and nodes: design

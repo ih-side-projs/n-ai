@@ -260,7 +260,7 @@ def test_SCH6_approve_does_not_approve_children(store, pid, tmp_path):
 
 
 def test_SCH6_other_stages_only_record_the_approval(store, pid, tmp_path):
-    n = make_node(store, pid, "n", "draft", kind="system")
+    n = make_node(store, pid, "n", "draft", kind="project")
     r = make_runner(store, None, tmp_path)
     for stage in ("component-map", "interfaces"):
         store.enqueue_command(pid, "approve", node_id=n, payload={"stage": stage})
@@ -360,7 +360,7 @@ def test_SCH6_archive_and_unarchive_through_command_queue(store, pid, tmp_path):
 
 
 def test_SCH6_intake_answers_and_begin_design(store, pid, tmp_path):
-    root = store.create_node(pid, "root", "system")
+    root = store.create_node(pid, "root", "project")
     store.update_project(pid, settings={"intake": {"description": "x"}, "intake_complete": False,
                                         "intake_waiting": True})
     r = make_runner(store, None, tmp_path)
@@ -388,7 +388,7 @@ def test_SCH6_intake_answers_and_begin_design(store, pid, tmp_path):
 
 
 def test_interfaces_approval_can_follow_component_map(store, pid, tmp_path):
-    root = store.create_node(pid, "root", "system")
+    root = store.create_node(pid, "root", "project")
     store.transition_node_status(root, "awaiting_approval")
     store.transition_node_status(root, "approved")
     r = make_runner(store, None, tmp_path)
@@ -402,7 +402,7 @@ def test_interfaces_approval_can_follow_component_map(store, pid, tmp_path):
 
 
 def test_approval_never_cascades_to_children(store, pid, tmp_path):
-    root = store.create_node(pid, "root", "system")
+    root = store.create_node(pid, "root", "project")
     child = store.create_node(pid, "child", "component", parent_id=root)
     store.transition_node_status(root, "awaiting_approval")
     store.transition_node_status(child, "awaiting_approval")

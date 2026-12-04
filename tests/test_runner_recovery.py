@@ -9,7 +9,7 @@ def _project(tmp_path):
     db = tmp_path / "t.sqlite3"
     s = Store(db)
     pid = s.create_project("P", "brief", workspace_path=tmp_path / "ws")
-    root = s.create_node(pid, "root", "system")
+    root = s.create_node(pid, "root", "project")
     return s, pid, root, db
 
 
