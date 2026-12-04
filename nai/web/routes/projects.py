@@ -38,6 +38,7 @@ def register(app, ctx: AppContext) -> None:
     _enqueue_command = ctx.enqueue_command
     _save_intake_answers = ctx.save_intake_answers
     _writable_store = ctx.writable_store
+    _read_store = ctx.read_store
 
     @app.get("/", response_class=HTMLResponse)
     @app.get("/projects", response_class=HTMLResponse)
@@ -182,8 +183,8 @@ def register(app, ctx: AppContext) -> None:
 
     @app.post("/projects/{project_id}/nodes/{node_id}/language")
     async def node_language(project_id: str, node_id: str, language: str = Form("")):
-        """Choose (or clear) the language of an application spec."""
-        store = _writable_store()
+        """Choose (or clear) the language of an application spec (validated here, applied by the runner)."""
+        store = _read_store()
         try:
             _project, node = node_or_404(store, project_id, node_id)
             if str(node.get("kind") or "") != "application":
@@ -191,24 +192,15 @@ def register(app, ctx: AppContext) -> None:
                     status_code=400, detail="only application specs have their own language"
                 )
             raw = (language or "").strip()
-            node_settings = dict(node.get("settings") or {})
             if raw:
                 try:
-                    node_settings["language"] = language_support.require_supported(raw)
+                    raw = language_support.require_supported(raw)
                 except language_registry.UnknownLanguageError as exc:
                     raise HTTPException(status_code=400, detail=str(exc)) from exc
-            else:
-                node_settings.pop("language", None)
-            store.update_node_settings(node_id, node_settings)
-            store.record_event(
-                project_id, "spec.application_language",
-                f"Language for {node.get('name')} set to "
-                f"{node_settings.get('language') or 'model choice'}",
-                node_id=node_id,
-                data={"language": node_settings.get("language") or ""},
-            )
         finally:
             store.close()
+        # STO-3: the web never writes node settings; the runner's set_language command does.
+        _enqueue_command(project_id, "set_language", node_id, {"language": raw})
         return RedirectResponse(url=f"/projects/{project_id}/nodes/{node_id}", status_code=303)
 
     @app.post("/projects/{project_id}/intake/begin")

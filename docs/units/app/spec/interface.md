@@ -5,9 +5,9 @@ parent = "nai.app"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.core.layout", "nai.app.core.llm", "nai.app.langs.base", "nai.app.sched"]
+uses = ["nai.app.core.layout", "nai.app.core.llm", "nai.app.docs", "nai.app.langs.base", "nai.app.sched"]
 interface_source = "code"
-hashes = { code = "sha256:d23b6cd08b783ac6c207bcfeda08aebaca6b427f5a8453d7db09ddd7c48ebb7a", doc = "sha256:6dd8124806f024300b4d6f7186011e5bd3a36c2012e42cf47c53cfd7c9cbd045" }
+hashes = { code = "sha256:d57283c37d81db086648c21d20690faae4bf4d3bffbceeca4b48cf4f2460b928", doc = "sha256:a02ba73e271fa5e17b6e419cf80561e31b821421757119a2b730e6324b079c5f" }
 +++
 
 # Spec pipeline: interface
@@ -69,7 +69,7 @@ def handle_intake(ctx: Any) -> Any: ...
 
 def handle_clarify(ctx: Any) -> Any: ...
 
-# re-exports: Any, CHECK_INTERFACES, CHECK_INTERFACES_SCHEMA, CLARIFY, CLARIFY_SCHEMA, COMPONENT_SPEC, COMPONENT_SPEC_SCHEMA, DECOMPOSE, DECOMPOSE_SCHEMA, INTAKE, INTAKE_SCHEMA, INTERFACES, INTERFACES_SCHEMA, Path, RECONCILE, RECONCILE_SCHEMA, SELECT_MAP, SELECT_MAP_SCHEMA, check_interfaces, get_prompt, language_registry, language_support, layout, lint_spec, manifest, paths, selection
+# re-exports: Any, CHECK_INTERFACES, CHECK_INTERFACES_SCHEMA, CLARIFY, CLARIFY_SCHEMA, COMPONENT_SPEC, COMPONENT_SPEC_SCHEMA, DECOMPOSE, DECOMPOSE_SCHEMA, INTAKE, INTAKE_SCHEMA, INTERFACES, INTERFACES_SCHEMA, Path, RECONCILE, RECONCILE_SCHEMA, SELECT_MAP, SELECT_MAP_SCHEMA, check_interfaces, get_prompt, language_registry, language_support, layout, lint_spec, manifest, selection
 
 # nai/spec/platforms.py
 def node_platform(store: Any, node: dict[str, Any] | None) -> str: ...

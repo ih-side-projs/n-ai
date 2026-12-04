@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .. import layout, manifest, paths
+from .. import layout, manifest
 from ..langs import registry as language_registry
 from ..langs import selection
 from ..langs import support as language_support
@@ -106,45 +106,16 @@ def _guard_manifest(ctx: Any, ws_root: Path) -> Any | None:
 def _spec_dir(ws_root: Path, node: dict[str, Any]) -> Path:
     return layout.node_dir(ws_root, str(node.get("path") or ""))
 
-def _read_spec_file(ws_root: Path, node: dict[str, Any]) -> str:
-    path = layout.spec_path(ws_root, str(node.get("path") or ""))
-    return path.read_text(encoding="utf-8") if path.is_file() else ""
+def _read_spec_file(ws_root: Path, node: dict[str, Any], project: dict[str, Any] | None = None) -> str:
+    """The node's spec as canonical text: its functional unit doc, else the stored spec_text."""
+    if project is not None:
+        from ..docs import emit
 
-def _write_spec_file(ws_root: Path, node: dict[str, Any], content: str) -> Path:
-    path = layout.spec_path(ws_root, str(node.get("path") or ""))
-    paths.write_atomic(path, content, root=ws_root)
-    try:
-        manifest.record(
-            ws_root, layout.relative_to_root(ws_root, path),
-            node_id=node["id"], stage="spec", content=content,
-        )
-    except (OSError, ValueError):
-        pass
-    return path
+        body, _hash = emit.read_doc(ws_root, project, node, "functional")
+        if body.strip():
+            return body.strip() + "\n"
+    return str(node.get("spec_text") or "")
 
-def _write_contract(ws_root: Path, node: dict[str, Any], contract: dict[str, Any]) -> Path:
-    text = json.dumps(contract, indent=2, sort_keys=True)
-    path = layout.node_dir(ws_root, str(node.get("path") or "")) / "interfaces.json"
-    paths.write_atomic(path, text, root=ws_root)
-    # The root contract is also the canonical project-level contract.json.
-    if node.get("parent_id") is None:
-        root_path = layout.contract_path(ws_root)
-        paths.write_atomic(root_path, text, root=ws_root)
-        try:
-            manifest.record(
-                ws_root, layout.relative_to_root(ws_root, root_path),
-                node_id=node["id"], stage="contract", content=text,
-            )
-        except (OSError, ValueError):
-            pass
-    try:
-        manifest.record(
-            ws_root, layout.relative_to_root(ws_root, path),
-            node_id=node["id"], stage="contract", content=text,
-        )
-    except (OSError, ValueError):
-        pass
-    return path
 
 def _get_parent_contract(ctx: Any, node: dict[str, Any]) -> dict[str, Any] | None:
     pid = node.get("parent_id")
@@ -465,7 +436,6 @@ def handle_interfaces(ctx: Any) -> Any:
             data={"language": contract["language"]},
         )
     ctx.store.update_node_contract(node["id"], contract)
-    _write_contract(ws_root, node, contract)
     ctx.artifact("contract", json.dumps(contract, indent=2), f"interfaces_{node['name']}.json")
     ctx.event("spec.interfaces_done", f"Generated interface contract with {len(contract.get('components', []))} components", level="info", data={"component_count": len(contract.get("components", []))})
     return _make_job_result(True, contract=contract, prompt_id=get_prompt(INTERFACES).id)
@@ -575,8 +545,7 @@ def handle_component_spec(ctx: Any) -> Any:
     except RuntimeError as e:
         return _make_job_result(False, error=str(e))
     spec_markdown = result["spec_markdown"]
-    _write_spec_file(ws_root, node, spec_markdown)
-    # Persist to the store so lint/planning and downstream traceability can read it.
+    # The store writes the unit docs (specs/<node-path>/) as part of the update (docs canonical).
     ctx.store.update_node_spec(node["id"], spec_markdown)
     requirements = [{"id": r["id"], "text": r["text"], "testable": r.get("testable", True)} for r in result["requirements"]]
     ctx.store.replace_requirements(node["id"], requirements)
@@ -595,7 +564,7 @@ def handle_lint(ctx: Any) -> Any:
     ctx.check()
     node = ctx.node
     ws_root = _workspace_root(ctx)
-    spec_text = _read_spec_file(ws_root, node)
+    spec_text = _read_spec_file(ws_root, node, ctx.project)
     if not spec_text:
         return _make_job_result(False, error="No spec file found")
     parent_contract = _get_parent_contract(ctx, node)

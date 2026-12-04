@@ -41,6 +41,8 @@ APPROVAL_STAGES = {"component-map", "interfaces", "component-spec", "escalation"
 COMMAND_ACTIONS = {
     "pause", "resume", "cancel_job", "cancel", "retry_node", "approve", "reject",
     "rerun_stage", "reorder", "archive", "unarchive", "answer_intake", "begin_design",
+    # Dashboard edits the runner applies (STO-3: the web only enqueues; unit docs are canonical).
+    "edit_doc", "mark_stale", "set_language",
 }
 
 # STO-4. A transition to stale is permitted from every state, including done.
@@ -249,7 +251,7 @@ def _restore_project_tree(
     bundle_manifest: dict[str, Any],
     bundle: _BundleReader,
 ) -> None:
-    """Rebuild the project tree from bundled files and the stored spec/contract rows."""
+    """Restore bundled project files (code, tests) and the manifest; unit docs are regenerated afterwards."""
     entries: dict[str, dict[str, Any]] = {}
     for item in bundle_manifest.get("tree_files") or []:
         if not isinstance(item, dict):
@@ -270,31 +272,6 @@ def _restore_project_tree(
             "stage": item.get("stage"),
         }
 
-    paths_by_id = _node_paths(list(tables.get("nodes") or []), node_slugs)
-    for row in tables.get("nodes") or []:
-        node_id = row["id"]
-        path = paths_by_id.get(node_id, "")
-        spec_text = str(row.get("spec_text") or "")
-        if spec_text:
-            target = layout.spec_path(workspace, path)
-            paths.write_atomic(target, spec_text, root=workspace)
-            entries[layout.relative_to_root(workspace, target)] = {
-                "sha256": manifest.sha256_text(spec_text),
-                "node_id": id_maps["nodes"].get(node_id),
-                "stage": "spec",
-            }
-        contract = _contract_object(row.get("contract_json"))
-        if contract:
-            text = json.dumps(contract, indent=2, sort_keys=True)
-            targets = [layout.node_dir(workspace, path) / "interfaces.json"]
-            if not row.get("parent_id"):
-                targets.append(layout.contract_path(workspace))
-            for target in targets:
-                paths.write_atomic(target, text, root=workspace)
-                entries[layout.relative_to_root(workspace, target)] = {
-                    "sha256": manifest.sha256_text(text),
-                    "node_id": id_maps["nodes"].get(node_id),
-                    "stage": "contract",
-                }
-
+    # Spec content is written as unit docs from the restored nodes after the import commits
+    # (Store.refresh_unit_docs); only bundled code/test files are restored here.
     manifest.write(workspace, entries)

@@ -58,9 +58,10 @@ def test_two_runs_produce_identical_tree(tmp_path: Path):
             store.close()
         trees.append(_tree(Path(project["workspace_path"])))
     assert trees[0] == trees[1]
-    assert "SPEC.md" in trees[0]
-    assert "specs/alpha/SPEC.md" in trees[0]
-    assert "specs/beta/SPEC.md" in trees[0]
+    assert "specs/functional.md" in trees[0]          # unit docs (Phase 6) replace SPEC.md
+    assert "specs/alpha/functional.md" in trees[0]
+    assert "specs/beta/interface.md" in trees[0]
+    assert "SPEC.md" not in trees[0]
     assert ".nai-project" in trees[0]
     assert ".nai-manifest.json" in trees[0]
 
@@ -95,7 +96,7 @@ def test_rename_never_moves_files_or_changes_slug(tmp_path: Path):
         assert after["slug"] == before["slug"] == "alpha"
         assert after["path"] == before["path"] == "alpha"
         assert source.is_file()
-        assert layout.spec_path(project["workspace_path"], after["path"]).is_file()
+        assert (Path(project["workspace_path"]) / "specs" / after["path"] / "functional.md").is_file()
     finally:
         store.close()
 
@@ -239,7 +240,7 @@ def test_migration_backfills_slugs_and_layout(tmp_path: Path):
 
     store = Store(db)
     try:
-        assert store.schema_version == 10
+        assert store.schema_version == 11
         project = store.get_project(pid)
         assert project["slug"] == "legacy-project"
         assert project["settings"]["language"] == "python"
@@ -267,7 +268,7 @@ def test_where_and_relocate_cli(tmp_path: Path, capsys):
 
         target = tmp_path / "moved"
         assert relocate_main([pid, str(target), "--db", str(db)]) == 0
-        assert (target / "cli-project" / "SPEC.md").is_file()
+        assert (target / "cli-project" / "specs" / "functional.md").is_file()
         assert store.get_project(pid)["output_root"] == str(target)
     finally:
         store.close()

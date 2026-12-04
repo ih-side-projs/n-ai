@@ -409,6 +409,8 @@ class BackupMixin(StoreBase):
                 if not workspace_existed:
                     shutil.rmtree(workspace, ignore_errors=True)
                 raise
+            for node in self.list_all_nodes(new_project_id):
+                self.refresh_unit_docs(node["id"])
             return new_project_id
 
 

@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "decisions"
 status = "unreviewed"
-hashes = { code = "sha256:7d668dac1cfce1b8239ebf4684204a561a3863623d4a1b14106030d4c90f69a0", doc = "sha256:48767931cc63b52528ece5963b5b5514207da1dc3159cf64910dc1821b37405e" }
+hashes = { code = "sha256:eaa96993096bddf5623f55dce08d275ae8c94a8b01739a768461594598d7952c", doc = "sha256:48767931cc63b52528ece5963b5b5514207da1dc3159cf64910dc1821b37405e" }
 +++
 
 # Scheduler and runner: decisions

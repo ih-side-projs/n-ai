@@ -77,7 +77,7 @@ def test_import_rejects_unsupported_bundle(tmp_path, store):
 
 @pytest.mark.parametrize("archive", [True, False])
 def test_import_reconstructs_project_tree(tmp_path, archive):
-    """Answer 3: import rebuilds SPEC.md, contract.json, specs/, src/ and the manifest."""
+    """Answer 3: import rebuilds the unit docs under specs/ (from the restored nodes), src/ and the manifest."""
     source_db = tmp_path / "source.sqlite3"
     bundle = tmp_path / ("bundle.zip" if archive else "bundle")
     with Store(source_db) as source:
@@ -101,15 +101,14 @@ def test_import_reconstructs_project_tree(tmp_path, archive):
         imported = target.import_project(bundle, workspace_path=tmp_path / "imported")
         project = target.get_project(imported)
         workspace = Path(project["workspace_path"])
-        assert (workspace / "SPEC.md").read_text(encoding="utf-8") == "# Tree root\n"
-        assert (workspace / "specs" / "worker" / "SPEC.md").read_text(encoding="utf-8") == "# Worker\n"
-        assert (workspace / "contract.json").is_file()
+        root_functional = (workspace / "specs" / "functional.md").read_text(encoding="utf-8")
+        assert root_functional.endswith("\n# Tree root\n")
+        assert (workspace / "specs" / "worker" / "functional.md").read_text(encoding="utf-8").endswith("\n# Worker\n")
+        assert '"interfaces"' in (workspace / "specs" / "interface.md").read_text(encoding="utf-8")
+        assert not (workspace / "SPEC.md").exists() and not (workspace / "contract.json").exists()
         assert (workspace / "src" / "worker.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         files = manifest.read(workspace)
-        assert "SPEC.md" in files
-        assert "specs/worker/SPEC.md" in files
-        assert "src/worker.py" in files
-        assert "contract.json" in files
+        assert "src/worker.py" in files          # unit docs are canonical, not manifest-tracked
         assert files["src/worker.py"]["stage"] == "implement"
         assert all(item["sha256"] for item in files.values())
 

@@ -82,7 +82,10 @@ class ArtifactsMixin(StoreBase):
         *,
         note: str = "",
         approval_id: str | None = None,
+        doc_hash: str = "",
+        doc_text: str = "",
     ) -> str:
+        """Record an approval. ``doc_hash``/``doc_text`` identify the unit-doc version that was reviewed."""
         if stage not in APPROVAL_STAGES:
             raise ValueError(f"invalid approval stage: {stage}")
         if decision not in {"approved", "rejected", "edited"}:
@@ -93,12 +96,20 @@ class ArtifactsMixin(StoreBase):
             if row is None:
                 raise KeyError(f"unknown node: {node_id}")
             timestamp = utc_now()
-            conn.execute(
-                "INSERT INTO approvals(id, node_id, stage, decision, note, time) VALUES (?, ?, ?, ?, ?, ?)",
-                (approval_id, node_id, stage, decision, note, timestamp),
-            )
+            if self._has_column("approvals", "doc_hash"):
+                conn.execute(
+                    "INSERT INTO approvals(id, node_id, stage, decision, note, time, doc_hash, doc_text)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (approval_id, node_id, stage, decision, note, timestamp, str(doc_hash), str(doc_text)),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO approvals(id, node_id, stage, decision, note, time) VALUES (?, ?, ?, ?, ?, ?)",
+                    (approval_id, node_id, stage, decision, note, timestamp),
+                )
             self._insert_event(conn, row["project_id"], node_id=node_id, event_type="approval.recorded",
-                               message=f"{stage} approval {decision}", data={"approval_id": approval_id, "stage": stage, "decision": decision, "note": note}, time=timestamp)
+                               message=f"{stage} approval {decision}", data={"approval_id": approval_id, "stage": stage, "decision": decision, "note": note,
+                                     "doc_hash": doc_hash}, time=timestamp)
         return approval_id
 
     def list_approvals(self, node_id: str) -> list[dict[str, Any]]:

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Generated projects: unit docs canonical (phase 6a)
+
+- Every store write of a node's spec, contract, settings or dependencies regenerates its unit docs under `specs/<node-path>/` (`functional.md`, `design.md`, `interface.md` with a `contract` block; new `nai/docs/emit.py`, `Store.refresh_unit_docs`). `SPEC.md`, `interfaces.json` and `contract.json` are no longer written for generated projects.
+- Docs edited outside the runner are re-ingested at the start of every spec planner pass (`nai.docs.ingest.sync_project`), through the store's ordinary writers and stale rules; `specs/INDEX.md` is kept current.
+- Approvals record the normalised hash and text of the doc that was reviewed (migration 0011: `approvals.doc_hash`, `doc_text`). The node edit page now shows the diff since the last spec approval (it never did before).
+- STO-3: node edits, mark-stale and application-language changes are now runner commands (`edit_doc`, `mark_stale`, `set_language`) instead of direct web writes. `rerun_stage` checks the node first (404, not 500), and the runner checks that the node belongs to the project.
+- Build context packs gain an "Enclosing Units" section: the ancestors' functional and design docs, wrapped as data.
+
 ### Import repositories with unit docs (phase 5)
 
 - New `nai project import PATH` (`nai/docs/ingest.py`): a deterministic, idempotent ingest of a local repository's unit docs into the store. Nodes are matched by frontmatter id (new `nodes.doc_id` / `doc_hashes_json`, migration 0010); unchanged units are skipped, changed ones updated and staled, missing ones reported as orphaned. Validation runs before any store write, and errors import nothing. `--dry-run` and `--json` are supported.

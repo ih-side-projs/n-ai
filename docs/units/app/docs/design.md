@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:394c769fad504a0c8d7113926ef3346a01784194a423a347275958b1247c4514", doc = "sha256:a82d623b639f35d7315cbbaad7f850f90d20e2cecc9b3812f829103cabb8ed33" }
+hashes = { code = "sha256:ae3f64d0960cbf9ef2aa7ad8b1cadb1d70199e51662ece589e9ab6145c1a9c0f", doc = "sha256:adcd2af4cf1bd1a2c2a83f331d36e5b72f7f49d9b863eed5b4f217e7f8004523" }
 +++
 
 # Unit docs tooling: design
@@ -34,3 +34,7 @@ then nodes matched by frontmatter id (`nodes.doc_id`), unchanged units skipped b
 project starts paused and gets its own directory, so the source repo is never written. `gitsafe.py` refuses
 repository config that names programs (fsmonitor, filters, includes, aliases, ...) and runs git through
 `nai.exec` with hooks and fsmonitor disabled; the import branch is created without a checkout.
+
+`emit.py` writes generated projects' docs under `specs/` (spec text as the functional body, contract as
+a `contract` block; integration nodes get none), keeping status frontmatter. `ingest.sync_project` feeds
+docs whose normalised hash changed back through the store's writers.

@@ -320,19 +320,7 @@ class ProjectsMixin(StoreBase):
             self._insert_event(conn, project_id, node_id=node_id, event_type="node.created",
                                message=f"Node '{name}' created",
                                data={"kind": kind, "parent_id": parent_id, "slug": slug})
-        workspace = Path(project["workspace_path"])
-        path = self._node_path_for(self.conn, node_id)
-        spec_text_to_write = spec_text or (str(project.get("brief") or "") if parent_id is None else "")
-        if spec_text_to_write:
-            spec_file = layout.spec_path(workspace, path)
-            paths.write_atomic(spec_file, spec_text_to_write, root=workspace)
-            try:
-                manifest.record(
-                    workspace, layout.relative_to_root(workspace, spec_file),
-                    node_id=node_id, stage="spec", content=spec_text_to_write,
-                )
-            except (OSError, ValueError):
-                pass
+        self.refresh_unit_docs(node_id)
         return node_id
 
     def get_node(self, node_id: str) -> dict[str, Any] | None:
@@ -369,6 +357,48 @@ class ProjectsMixin(StoreBase):
                 "SELECT id FROM nodes WHERE project_id=? AND parent_id=? ORDER BY created_at, id", (project_id, parent_id)
             ).fetchall()
         return [self.get_node(row["id"]) for row in rows]
+
+    def refresh_unit_docs(self, node_id: str) -> dict[str, str]:
+        """Write the node's unit docs under ``<project root>/specs/`` and record their hashes (docs canonical).
+
+        Called after every store write that changes what the docs show, so the files always reflect the
+        runner's state; edits made outside the runner come back through ``nai.docs.ingest.sync_project``.
+        A failure to write docs never fails the store operation: it is recorded as a ``docs.write_failed``
+        event instead. Returns the hashes written ({} when nothing was written)."""
+        from ..docs import emit
+        from ..docs.model import DocsError
+
+        node = self.get_node(node_id)
+        if node is None or not emit.has_docs(node):
+            return {}
+        project = self.get_project(node["project_id"])
+        if not project or not project.get("workspace_path") or not project.get("slug"):
+            return {}
+        if (project.get("settings") or {}).get("import"):
+            # Imported projects keep their docs in the source repository (canonical there); re-running
+            # `nai project import` is how they sync, so N-AI never writes a second copy.
+            return {}
+        workspace = Path(project["workspace_path"])
+        parent_unit = ""
+        if node.get("parent_id"):
+            parent = self.get_node(node["parent_id"])
+            parent_unit = emit.unit_id(project, str((parent or {}).get("path") or ""))
+        uses = []
+        for dep in node.get("depends_on") or []:
+            dep_node = self.get_node(dep)
+            if dep_node is not None:
+                uses.append(emit.unit_id(project, str(dep_node.get("path") or "")))
+        try:
+            hashes = emit.write_node_docs(workspace, project, node, parent_unit=parent_unit, uses=uses)
+        except (OSError, ValueError, DocsError, paths.LayoutError) as exc:
+            self.record_event(node["project_id"], "docs.write_failed", f"Unit docs not written: {exc}",
+                              node_id=node_id, level="warning")
+            return {}
+        uid = emit.unit_id(project, str(node.get("path") or ""))
+        with self._transaction() as conn:
+            conn.execute("UPDATE nodes SET doc_id=?, doc_hashes_json=? WHERE id=?",
+                         (uid, _json_object(hashes, "doc hashes"), node_id))
+        return hashes
 
     def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None:
         """Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest."""
@@ -408,20 +438,7 @@ class ProjectsMixin(StoreBase):
             self._recompute_project_hashes(conn, row["project_id"])
             self._insert_event(conn, row["project_id"], node_id=node_id, event_type="node.spec_changed" if field == "spec_text" else "node.contract_changed",
                                message="Node specification updated" if field == "spec_text" else "Node contract updated")
-        if field == "spec_text":
-            project = self.get_project(row["project_id"])
-            node = self.get_node(node_id)
-            if project and node and project.get("workspace_path"):
-                workspace = Path(project["workspace_path"])
-                path = layout.spec_path(workspace, str(node.get("path") or ""))
-                try:
-                    paths.write_atomic(path, value, root=workspace)
-                    manifest.record(
-                        workspace, layout.relative_to_root(workspace, path),
-                        node_id=node_id, stage="spec", content=value,
-                    )
-                except (OSError, ValueError):
-                    pass
+        self.refresh_unit_docs(node_id)
 
     def set_node_dependencies(self, node_id: str, depends_on: Sequence[str]) -> None:
         with self._transaction() as conn:
@@ -438,6 +455,7 @@ class ProjectsMixin(StoreBase):
             self._recompute_project_hashes(conn, row["project_id"])
             self._insert_event(conn, row["project_id"], node_id=node_id, event_type="node.dependencies_changed",
                                message="Node dependencies updated", data={"depends_on": list(depends_on)})
+        self.refresh_unit_docs(node_id)
 
     def set_node_test_command(self, node_id: str, test_command: str | None) -> None:
         """Set the node's verification command (the command is not part of STO-5's hash)."""

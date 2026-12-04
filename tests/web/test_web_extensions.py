@@ -451,7 +451,18 @@ class TestStructuredProjectIntake:
         response = await client.get(f"/projects/{pid}")
         assert 'data-auto-refresh="6"' in response.text
 
-    async def test_application_language_can_be_chosen(self, client, initialized_store):
+    async def test_application_language_can_be_chosen(self, client, initialized_store, tmp_path):
+        def process():
+            # STO-3: the web enqueues set_language; the runner applies it.
+            from nai.sched import Runner, SchedConfig
+
+            with Store(initialized_store.db_path, read_only=False) as writable:
+                runner = Runner(writable, None, sched=SchedConfig(poll_seconds=0.01), state_dir=tmp_path / "rs")
+                try:
+                    runner._process_commands()
+                finally:
+                    runner.close()
+
         token = await _csrf(client)
         pid = initialized_store.conn.execute("SELECT id FROM projects LIMIT 1").fetchone()[0]
         with Store(initialized_store.db_path, read_only=False) as writable:
@@ -464,12 +475,16 @@ class TestStructuredProjectIntake:
         }, follow_redirects=True)
         assert response.status_code == 200
         with Store(initialized_store.db_path, read_only=True) as readable:
+            assert "language" not in readable.get_node(app)["settings"]
+        process()
+        with Store(initialized_store.db_path, read_only=True) as readable:
             assert readable.get_node(app)["settings"]["language"] == "typescript"
 
         # Clearing it hands the decision back to the model.
         await client.post(f"/projects/{pid}/nodes/{app}/language", data={
             "csrf_token": token, "language": "",
         })
+        process()
         with Store(initialized_store.db_path, read_only=True) as readable:
             assert "language" not in readable.get_node(app)["settings"]
 

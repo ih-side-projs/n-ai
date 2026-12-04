@@ -322,3 +322,55 @@ def _apply(store: Any, t: DocTree, project_id: str, report: ImportReport) -> Non
         except Exception as exc:  # noqa: BLE001 - e.g. a dependency cycle; recorded, uses stay in settings
             report.notes.append(f"{unit.id}: sibling dependencies not recorded: {exc}")
     report.orphaned = _orphans(store, project_id, t)
+
+
+def sync_project(store: Any, project: dict[str, Any]) -> list[str]:
+    """Re-ingest a generated project's unit docs that changed outside the runner (docs are canonical).
+
+    For each unit whose docs' normalised hashes differ from those recorded at the last write: a changed
+    functional doc becomes the node's spec_text, a changed interface doc's contract block becomes its
+    contract, and the store's own hash/stale rules decide what that means for status (exactly as a dashboard
+    edit does). Units without a node, and docs that do not parse, are left alone. Returns the changed ids."""
+    from . import emit
+
+    workspace = project.get("workspace_path")
+    if not workspace:
+        return []
+    root = Path(workspace) / emit.DOCS_DIR
+    if not root.is_dir():
+        return []
+    t = tree.load(Path(workspace), root)
+    changed: list[str] = []
+    for unit in sorted(t.units.values(), key=lambda u: u.id):
+        node = store.node_by_doc_id(project["id"], unit.id)
+        if node is None:
+            continue
+        new = {kind: markdown.normalized_hash(doc.body) for kind, doc in sorted(unit.docs.items())}
+        old = node.get("doc_hashes") or {}
+        diff = sorted(kind for kind, value in new.items() if old.get(kind) != value)
+        if not diff:
+            continue
+        functional = unit.docs.get("functional")
+        if "functional" in diff and functional is not None:
+            body = functional.body.strip() + "\n"
+            if body.strip() != str(node.get("spec_text") or "").strip():
+                store.update_node_spec(node["id"], body)
+        interface = unit.docs.get("interface")
+        if "interface" in diff and interface is not None:
+            contract = emit.contract_from_body(interface.body)
+            if contract is not None and contract != (node.get("contract") or {}):
+                store.update_node_contract(node["id"], contract)
+        current = store.get_node(node["id"]) or node
+        store.set_node_doc(node["id"], unit.id, {**(current.get("doc_hashes") or {}), **new})
+        store.record_event(project["id"], "docs.ingested", f"Unit docs changed outside the runner: {', '.join(diff)}",
+                           node_id=node["id"], data={"unit": unit.id, "docs": diff})
+        changed.append(unit.id)
+    if t.root_id is not None:
+        from . import index as index_mod
+        from .model import INDEX_FILE
+
+        expected = index_mod.render(tree.load(Path(workspace), root)) if changed else index_mod.render(t)
+        path = root / INDEX_FILE
+        if not path.is_file() or path.read_text(encoding="utf-8") != expected:
+            paths.write_atomic(path, expected, root=Path(workspace))
+    return changed

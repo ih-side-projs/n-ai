@@ -152,9 +152,9 @@ class FakeStore:
         out = out[::-1] if self.events_newest_first else out
         return out[:limit]
 
-    def add_approval(self, node_id, stage, decision, *, note=""):
+    def add_approval(self, node_id, stage, decision, *, note="", doc_hash="", doc_text=""):
         self.approvals.append({"id": self._id("a"), "node_id": node_id, "stage": stage, "decision": decision, "note": note,
-                               "time": self._now()})
+                               "time": self._now(), "doc_hash": doc_hash, "doc_text": doc_text})
 
     def list_approvals(self, node_id):
         return [copy.deepcopy(a) for a in self.approvals if a["node_id"] == node_id]

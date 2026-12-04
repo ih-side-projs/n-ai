@@ -5,9 +5,9 @@ parent = "nai.app.store"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.core.layout", "nai.app.store.base"]
+uses = ["nai.app.core.layout", "nai.app.docs", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:88147570e8c22a03286d784b73c367d3b452fa235eb8be2695ae5c092d8e4746", doc = "sha256:de026b30101238ba7be6d63ef3200d83c93d2a1c906b18c4f52a84054dfecb66" }
+hashes = { code = "sha256:9d1af9c6c314912dd27113fc6b2aff0b80953336040838578346500ce073d13f", doc = "sha256:8f3a0989fe2586aec02cbe07a49809f167e2091b1542d4b3044fbd0db7aae841" }
 +++
 
 # Projects and nodes: interface
@@ -20,7 +20,8 @@ link (`set_node_doc`, `node_by_doc_id`: frontmatter id plus per-doc hashes, migr
 `nai.app.core.layout` and `nai.app.store.base`.
 
 Callers pass ids and row values; the store returns decoded dicts (`get_node` adds `depends_on`, `path`
-and `settings`) and writes `specs/<node-path>/SPEC.md` when a spec changes. Hash and status changes flow
+and `settings`); every spec, contract, settings or dependency write regenerates the node's unit docs
+under `specs/<node-path>/` (`refresh_unit_docs`, `nai.docs.emit`; not for imported projects). Hash and status changes flow
 back to callers as exceptions and events.
 
 ```nai-interface kind="python-api"
@@ -46,6 +47,8 @@ class ProjectsMixin(StoreBase):
     def list_all_nodes(self, project_id: str) -> list[dict[str, Any]]: ...
         # Every node of a project, at any depth (``list_nodes`` without a parent returns only roots).
     def list_nodes(self, project_id: str, *, parent_id: str | None=None) -> list[dict[str, Any]]: ...
+    def refresh_unit_docs(self, node_id: str) -> dict[str, str]: ...
+        # Write the node's unit docs under ``<project root>/specs/`` and record their hashes (docs canonical).
     def set_node_doc(self, node_id: str, doc_id: str, doc_hashes: dict[str, str]) -> None: ...
         # Link a node to its unit docs: the frontmatter id and each doc's normalised hash at ingest.
     def node_by_doc_id(self, project_id: str, doc_id: str) -> dict[str, Any] | None: ...

@@ -193,8 +193,10 @@ class FakeStore:
     def list_test_records(self, node_id: str) -> list[dict[str, Any]]:
         return list(self.test_records.get(node_id, []))
 
-    def add_approval(self, node_id: str, stage: str, decision: str, *, note: str = "") -> None:
-        self.approvals.setdefault(node_id, []).append({"node_id": node_id, "stage": stage, "decision": decision, "note": note})
+    def add_approval(self, node_id: str, stage: str, decision: str, *, note: str = "", doc_hash: str = "",
+                     doc_text: str = "") -> None:
+        self.approvals.setdefault(node_id, []).append({"node_id": node_id, "stage": stage, "decision": decision,
+                                                       "note": note, "doc_hash": doc_hash, "doc_text": doc_text})
 
     def list_approvals(self, node_id: str) -> list[dict[str, Any]]:
         return list(self.approvals.get(node_id, []))

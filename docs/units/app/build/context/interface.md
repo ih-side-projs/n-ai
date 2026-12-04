@@ -5,9 +5,9 @@ parent = "nai.app.build"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.build.tenv", "nai.app.core.layout", "nai.app.core.llm", "nai.app.langs.base", "nai.app.tools"]
+uses = ["nai.app.build.tenv", "nai.app.core.layout", "nai.app.core.llm", "nai.app.docs", "nai.app.langs.base", "nai.app.tools"]
 interface_source = "code"
-hashes = { code = "sha256:fe61af69fcddd1bd396f86da8951161e24e15305185d069617e5becb7e10840f", doc = "sha256:9d05ce33c1534d2adf79ba5d330f00eb02f350272249610b1bab9e2dd37c35e1" }
+hashes = { code = "sha256:953a8d280adb1ca10c7227820e0ff37d433e9925c3a3caf6d2e1f7d2c7679ba1", doc = "sha256:9d05ce33c1534d2adf79ba5d330f00eb02f350272249610b1bab9e2dd37c35e1" }
 +++
 
 # Context packs, stubs and structured output: interface

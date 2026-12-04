@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:463fcddc3eebd5f42ed1299fb67b8a2d5908970c7b883f9c73e3677daadf23b3", doc = "sha256:8cd10bc58222d1b519f13c4ae8234c42d9f8cc56f26eafe43f6229bd58cb2daf" }
+hashes = { code = "sha256:f8cfc24aad95db0709c68a042e1521fa088478a8aac35d1fc68d498cf4ed61ab", doc = "sha256:b67789e90468fa2eb0ba832f44d0c633c42c973e4a2eabef693e0a26549d82b6" }
 +++
 
 # Web dashboard: design
@@ -24,8 +24,9 @@ opens a writable store only to append a command, and `save_intake_answers` write
 synchronously so the redirect shows them. `runner_status` reads the SCH-9 `runner.json` heartbeat.
 `helpers.py` holds `WebSettings`, sanitised Markdown rendering, SSE framing, workspace path confinement and
 worker/tool row shaping; `metrics.py` derives deterministic token, time, success and retry aggregates. The
-node editor page renders a unified diff against the last approved spec; saving recomputes project hashes.
+node editor page renders a unified diff against the doc text recorded with the last component-spec approval;
+saving enqueues `edit_doc`.
 
-Known gap: `node_edit_submit`, `node_mark_stale` and the `/nodes/{id}/language` route write through the
-writable store directly instead of enqueueing commands, and `node_rerun_stage` enqueues without checking
-that the node exists.
+Node edits, mark-stale, rerun-stage and language changes all enqueue runner commands (`edit_doc`,
+`mark_stale`, `rerun_stage`, `set_language`); the web checks only that the node exists. Intake answers
+are still saved directly (`save_intake_answers`), by design.

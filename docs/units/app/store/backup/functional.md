@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Backups and export/import"
 code_paths = ["nai/store/backup.py"]
-hashes = { code = "sha256:0896a4e44be29e5ad5290c528e466537f2e4a76a241d7e8f6d09536618cda8e7", doc = "sha256:fc2ee3592a6fcf4b118c0c0fe852809017427f4ec857946858919e131f4281e3" }
+hashes = { code = "sha256:4047e6b4fc1462ed38691b6ab4f0a62ab8ad090f8c62f5b73adb38af0c6ac703", doc = "sha256:fc2ee3592a6fcf4b118c0c0fe852809017427f4ec857946858919e131f4281e3" }
 +++
 
 # Backups and export/import

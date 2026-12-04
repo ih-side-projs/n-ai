@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Context packs, stubs and structured output"
 code_paths = ["nai/build/context_pack.py", "nai/build/stubs.py", "nai/build/structured.py", "nai/build/tools_bridge.py"]
-hashes = { code = "sha256:fe61af69fcddd1bd396f86da8951161e24e15305185d069617e5becb7e10840f", doc = "sha256:6686be371850221aee396f04f14788990a599b1f95f37a4f096fe1f3839d0bf9" }
+hashes = { code = "sha256:953a8d280adb1ca10c7227820e0ff37d433e9925c3a3caf6d2e1f7d2c7679ba1", doc = "sha256:6686be371850221aee396f04f14788990a599b1f95f37a4f096fe1f3839d0bf9" }
 +++
 
 # Context packs, stubs and structured output

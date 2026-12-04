@@ -55,11 +55,25 @@ def _blocked_by_application_contract(pc: Any, pid: str, parent_id: str | None, n
     return True
 
 
+def _sync_unit_docs(pc: Any, project: dict) -> None:
+    from ..docs import ingest
+    from ..docs.model import DocsError
+
+    try:
+        if ingest.sync_project(pc.store, project):
+            pc.runner.mark_dirty()
+    except (DocsError, OSError, ValueError) as exc:
+        pc.store.record_event(project["id"], "docs.sync_failed", f"Unit docs not ingested: {exc}", level="warning")
+
+
 def plan(pc: Any) -> None:
     """Plan spec jobs for the ONE project in pc (runner calls once per project)."""
     project = pc.project
     pid = project["id"]
     settings = project.get("settings") or {}
+
+    # Docs are canonical: pick up unit docs edited outside the runner before planning anything.
+    _sync_unit_docs(pc, project)
 
     # Structured intake is a project-level gate. No spec jobs are planned until
     # the owner (or the model, once it has enough information) ends this phase.

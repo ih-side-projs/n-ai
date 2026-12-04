@@ -165,6 +165,60 @@ class CommandProcessor:
                 input_ref={"force_refine": True, "force_design": True},
             )
 
+    def _own_node(self, pid, nid, action):
+        node = self.r.store.get_node(nid) if nid else None
+        if node is None or node.get("project_id") != pid:
+            return None, f"{action}: node {nid} not found in project {pid}"
+        return node, None
+
+    def _edit_doc(self, pid, nid, payload):
+        """Owner edit of a unit doc from the dashboard. The functional doc is the node's spec text; the store
+        rewrites the unit docs and its hash rules decide staleness, exactly like any other spec change."""
+        node, err = self._own_node(pid, nid, "edit_doc")
+        if err:
+            return err
+        doc = str(payload.get("doc") or "functional")
+        body = payload.get("body")
+        if doc != "functional":
+            return f"edit_doc: only the functional doc can be edited from the dashboard (got {doc!r})"
+        if not isinstance(body, str):
+            return "edit_doc needs payload.body (text)"
+        self.r.store.update_node_spec(nid, body)
+        self.r.store.record_event(pid, "node.spec_edited", f"Spec updated for node {nid}", node_id=nid,
+                                  data={"action": "web_edit", "doc": doc})
+        self.r.mark_dirty()
+
+    def _mark_stale(self, pid, nid, payload):
+        node, err = self._own_node(pid, nid, "mark_stale")
+        if err:
+            return err
+        note = str(payload.get("note") or "") or "Marked stale via web UI"
+        self.r.store.transition_node_status(nid, "stale", note=note)
+        self.r.store.record_event(pid, "node.stale", f"Node {nid} marked stale", node_id=nid, level="warning",
+                                  data={"note": payload.get("note") or ""})
+        self.r.mark_dirty()
+
+    def _set_language(self, pid, nid, payload):
+        """Choose (or clear) an application spec's language; the web validated the id, re-checked here."""
+        from ..langs import support
+
+        node, err = self._own_node(pid, nid, "set_language")
+        if err:
+            return err
+        if str(node.get("kind") or "") != "application":
+            return "set_language: only application specs have their own language"
+        raw = str(payload.get("language") or "").strip()
+        settings = dict(node.get("settings") or {})
+        if raw:
+            settings["language"] = support.require_supported(raw)
+        else:
+            settings.pop("language", None)
+        self.r.store.update_node_settings(nid, settings)
+        self.r.store.record_event(pid, "spec.application_language",
+                                  f"Language for {node.get('name')} set to {settings.get('language') or 'model choice'}",
+                                  node_id=nid, data={"language": settings.get("language") or ""})
+        self.r.mark_dirty()
+
     def _rerun_stage(self, pid, nid, payload):
         stage = str(payload.get("stage") or "")
         if not nid:
@@ -237,7 +291,8 @@ class CommandProcessor:
         # children silently approves artifacts the owner never reviewed.
         targets = [nid]
         for t in targets:
-            s.add_approval(t, stage, decision, note=note)
+            doc_hash, doc_text = self._reviewed_doc(pid, t, stage)
+            s.add_approval(t, stage, decision, note=note, doc_hash=doc_hash, doc_text=doc_text)
             node = s.get_node(t)
             s.record_event(pid, "approval.recorded", f"{decision} {stage}" + (f": {note}" if note else ""), node_id=t,
                            data={"stage": stage, "decision": decision, "note": note})
@@ -261,6 +316,20 @@ class CommandProcessor:
                 self.r.tracker.reset(t, int(node.get("attempts") or 0))
                 self._move(t, "ready", note or "escalation resolved / budget retry")
         self.r.mark_dirty()
+
+    def _reviewed_doc(self, pid, nid, stage):
+        """(normalised hash, body) of the unit doc an approval at *stage* reviews, or ("", "")."""
+        from ..docs import emit
+
+        kind = emit.STAGE_DOC.get(stage)
+        project, node = self.r.store.get_project(pid), self.r.store.get_node(nid)
+        if not kind or not project or not node or not project.get("workspace_path"):
+            return "", ""
+        try:
+            body, digest = emit.read_doc(project["workspace_path"], project, node, kind)
+        except (OSError, ValueError):
+            return "", ""
+        return digest, body.strip()
 
     def _move(self, nid, status, note):
         try:

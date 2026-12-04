@@ -5,7 +5,7 @@ parent = "nai.app.store"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:0896a4e44be29e5ad5290c528e466537f2e4a76a241d7e8f6d09536618cda8e7", doc = "sha256:6ddcc586d7e2ef65e115d4c0ef5e2fddccf0ea7318b79cfc38e3b4cc95712ffa" }
+hashes = { code = "sha256:4047e6b4fc1462ed38691b6ab4f0a62ab8ad090f8c62f5b73adb38af0c6ac703", doc = "sha256:9a0f339c9531b064224542b30a41ddf880029bf23cfa9a4b37e74b9adb636d62" }
 +++
 
 # Backups and export/import: design
@@ -21,5 +21,5 @@ artifact bytes verified against their sha1, and every manifest-tracked tree file
 the marker and the manifest; it then moves the stage to the destination or zips it. `import_project`
 reads through `_BundleReader` (directory or zip, rejecting escaping members), validates settings and the
 one project row, maps every primary key to a new id, inserts rows in dependency order, writes artifacts
-and restores `specs/<node-path>/SPEC.md`, `interfaces.json` and `contract.json`, then writes a fresh
-manifest. Any failure removes a workspace it created.
+then regenerates every node's unit docs (`refresh_unit_docs`) and writes a fresh
+manifest; doc review status is not carried across (the docs are rebuilt from the rows). Any failure removes a workspace it created.

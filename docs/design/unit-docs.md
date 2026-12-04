@@ -510,6 +510,31 @@ docs (files)  --ingest-->  nodes / requirements / dependencies (cache)  +  runti
   `contract_json` stay as cache columns, so that every reader (web, context packs) keeps
   working unchanged.
 
+### 5.1a As built (Phase 6a, 2026-12-03)
+
+The shape above was implemented with four deliberate simplifications:
+
+- **Write-through instead of write-then-ingest.** Spec handlers still call the store's writers;
+  each writer (`create_node`, `update_node_spec/contract/settings`, `set_node_dependencies`)
+  regenerates the node's docs (`Store.refresh_unit_docs`, `nai/docs/emit.py`) and records the
+  hashes. Docs and cache cannot diverge through the runner, and no handler changed. External
+  edits take the other direction: the spec planner calls `nai.docs.ingest.sync_project` at the
+  start of every pass, and changed docs flow back through the same writers (so the hash and
+  stale rules are the store's).
+- **Migration 0011** (not 0010) adds `approvals.doc_hash` and `approvals.doc_text`. Stages map
+  to docs as `component-spec` → `functional.md` and `component-map`/`interfaces` →
+  `interface.md`. The edit page diffs against `doc_text`.
+- **Bundles are unchanged.** `export_project`/`import_project` still carry the rows, and import
+  regenerates the docs, so doc review status is not carried across.
+- **Packs.** `assemble_context_pack` adds the ancestors' functional and design docs (the
+  loading rule's upper half) and keeps its DB-cache spec, entity and dependency sections, which
+  equal the docs by construction.
+
+Dashboard edits, mark-stale and language changes are runner commands (`edit_doc`,
+`mark_stale`, `set_language`). Imported projects never get N-AI-written docs. The node kinds
+were not collapsed, and single-application projects have no explicit application node; that
+is Phase 6b.
+
 ### 5.2 Why not keep the DB canonical
 
 Keeping the DB canonical means import and greenfield need two different writers. Hand edits

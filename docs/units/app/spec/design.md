@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:d23b6cd08b783ac6c207bcfeda08aebaca6b427f5a8453d7db09ddd7c48ebb7a", doc = "sha256:e37914582631fc8e9cd6408049cab7d5d528483b6d8f55b8e55186133a1070ad" }
+hashes = { code = "sha256:d57283c37d81db086648c21d20690faae4bf4d3bffbceeca4b48cf4f2460b928", doc = "sha256:15b11a3752b24550f26453068d2aee731f12283e604e7a3fdc58caffa669ae9e" }
 +++
 
 # Spec pipeline: design
@@ -26,6 +26,6 @@ with no sibling specs. `handle_decompose` may return `applications[]`: each beco
 node with its own language, platform and components, while a single application's components stay
 children of the root and its language persists to the project.
 
-Spec and contract writers go through `layout`: `_write_spec_file` writes
-`specs/<node-path>/SPEC.md`, `_write_contract` writes `interfaces.json` and, for the root,
-`contract.json`; both record the manifest. `checkers.check_interfaces` and `lint_spec` are pure code.
+Specs and contracts are written only to the store; the store regenerates the unit docs (Phase 6: docs
+are canonical). `plan()` first re-ingests docs edited outside the runner (`nai.docs.ingest.sync_project`),
+and lint reads the functional doc from disk. `checkers.check_interfaces` and `lint_spec` are pure code.

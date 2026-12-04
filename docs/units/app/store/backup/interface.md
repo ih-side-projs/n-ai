@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.layout", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:0896a4e44be29e5ad5290c528e466537f2e4a76a241d7e8f6d09536618cda8e7", doc = "sha256:06c15de9ad1d05017bd576a23100fcdb6acdf895f9b713aa8a73d69c3b3baccc" }
+hashes = { code = "sha256:4047e6b4fc1462ed38691b6ab4f0a62ab8ad090f8c62f5b73adb38af0c6ac703", doc = "sha256:06c15de9ad1d05017bd576a23100fcdb6acdf895f9b713aa8a73d69c3b3baccc" }
 +++
 
 # Backups and export/import: interface

@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Artifacts, approvals and registries"
 code_paths = ["nai/store/artifacts.py"]
-hashes = { code = "sha256:00de7401dddb81928b6916c5fbe8dadb52707cdf0117df6f1f714d703de361ef", doc = "sha256:b7556c2e9ab8f89d16030514a83e574c2873f9f2e527a7897a2e74e30970318e" }
+hashes = { code = "sha256:a5967ca3e2a6c286bde6785f57eb6fe9c42d821740ed11df44c7c5a0f6943dbe", doc = "sha256:b7556c2e9ab8f89d16030514a83e574c2873f9f2e527a7897a2e74e30970318e" }
 +++
 
 # Artifacts, approvals and registries

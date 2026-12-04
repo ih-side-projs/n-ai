@@ -273,7 +273,7 @@ Every subsystem ships its own test suite. Tests use
 a scripted stub model server — no GPU, no real model and no network are needed.
 
 ```bash
-pytest -q                      # all tests (1760 passed, 7 skipped)
+pytest -q                      # all tests (1784 passed, 7 skipped)
 pytest tests/spec/ -q          # one subsystem
 pytest -k 'CORE2 or STO3' -q   # by requirement ID
 ```

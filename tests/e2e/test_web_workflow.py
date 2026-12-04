@@ -102,11 +102,15 @@ async def test_web_command_queue_full_control_flow(client: AsyncClient, db_path:
     with Store(db_path, read_only=False) as store:
         root = store.list_nodes(pid, parent_id=None)[0]["id"]
 
-    # Design edit is a direct, safe write; approvals are not.
+    # Spec edits are runner commands too (STO-3): the web only enqueues edit_doc.
     response = await client.post(f"/projects/{pid}/nodes/{root}/edit", data={
         "csrf_token": token, "spec_text": "# Root\n\nEdited from the web workflow.\n",
     }, follow_redirects=False)
     assert response.status_code == 303
+    snap = _snapshot(db_path, pid)
+    assert "Edited from the web workflow" not in snap["nodes"][root]["spec_text"]
+    assert any(dict(c)["action"] == "edit_doc" and dict(c)["status"] == "queued" for c in snap["commands"])
+    _process_commands(db_path, tmp_path)
     snap = _snapshot(db_path, pid)
     assert "Edited from the web workflow" in snap["nodes"][root]["spec_text"]
     with Store(db_path, read_only=False) as store:
