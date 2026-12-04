@@ -23,6 +23,16 @@
                 "pattern": "^[a-z][a-z0-9-]*$",
                 "type": "string"
               },
+              "platform": {
+                "default": "any",
+                "description": "any|linux|macos; isolate platform-specific code in leaf components",
+                "enum": [
+                  "any",
+                  "linux",
+                  "macos"
+                ],
+                "type": "string"
+              },
               "provides": {
                 "items": {
                   "additionalProperties": false,
@@ -105,6 +115,19 @@
             "type": "object"
           },
           "type": "array"
+        },
+        "language": {
+          "description": "Language id for this application (one per application); generated from the adapter registry. Choose deliberately when the project does not fix one.",
+          "enum": [
+            "c",
+            "cpp",
+            "go",
+            "python",
+            "rust",
+            "swift",
+            "typescript"
+          ],
+          "type": "string"
         },
         "scenarios": {
           "items": {

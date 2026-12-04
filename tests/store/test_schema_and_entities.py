@@ -29,7 +29,7 @@ def test_project_node_requirement_job_and_profile_round_trip(store, project):
     assert p["name"] == "Test Project"
     assert p["settings"]["target_env"]["python"] == "3.12"
 
-    root = store.create_node(project, "test-project", "system", spec_text="# Root")
+    root = store.create_node(project, "test-project", "project", spec_text="# Root")
     child = store.create_node(project, "component-a", "component", parent_id=root, objective="Does A")
     store.set_node_test_command(child, "pytest -q tests/test_component_a.py")
     assert store.increment_node_attempts(child) == 1
@@ -74,7 +74,7 @@ def test_relational_rows_cannot_reference_nodes_from_another_project(store):
 
     project_a = store.create_project("A")
     project_b = store.create_project("B")
-    node_b = store.create_node(project_b, "b-root", "system")
+    node_b = store.create_node(project_b, "b-root", "project")
     with pytest.raises(sqlite3.IntegrityError):
         store.create_job(project_a, "implement", "coder", node_id=node_b)
     with pytest.raises(sqlite3.IntegrityError):

@@ -1,0 +1,10 @@
+# Unit-docs settings for N-AI's own docs (see docs/design/unit-docs.md, section 4).
+format_version = 1
+# Measured 2026-12-02 over all 38 units with narrowed neighbours: median ~6.1k, max ~12.4k tokens
+# (build.jobs, core.cli). The Phase 0 baseline for the same kind of tasks was 30-100k tokens.
+max_pack_tokens = 13000
+
+[requirements]
+# Every requirement or decision ID referenced in nai/ or tests/ must be defined in exactly one unit doc.
+prefixes = ["CORE-", "STO-", "SCH-", "SPEC-", "BLD-", "TENV-", "ESC-", "TLS-", "WEB-", "EVAL-", "X", "D", "G"]
+references = ["nai", "tests"]

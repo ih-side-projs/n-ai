@@ -199,8 +199,8 @@ def test_SCH2_shared_model_means_no_swap_between_roles(store, pid, tmp_path):
 
 
 def test_SCH3_priority_across_node_depth_then_age(store, pid, tmp_path):
-    root = make_node(store, pid, "root", "running", kind="system")
-    sub = make_node(store, pid, "sub", "running", kind="subsystem", parent_id=root)
+    root = make_node(store, pid, "root", "running", kind="project")
+    sub = make_node(store, pid, "sub", "running", kind="component", parent_id=root)
     leaf = make_node(store, pid, "leaf", "running", parent_id=sub)
     order = []
     j_leaf = store.create_job(pid, "implement", "coder", node_id=leaf)

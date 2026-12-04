@@ -1,10 +1,10 @@
-# nai.eval: SS-EVAL (Work Package WP9)
+# nai.eval: SS-EVAL
 
 The evaluation harness and benchmark specs for nai (N-AI).
 
 ## Overview
 
-This package implements **SS-EVAL** (Section 13 of the overall specification):
+This package implements **SS-EVAL** (unit `nai.app.eval` in `docs/units/app/eval/`):
 
 - **EVAL-1**: Benchmark specs — graded sizes, archetypes (library, cli, web_service, data_pipeline, ai_feature)
 - **EVAL-2**: Stub model server — deterministic OpenAI-compatible server for testing
@@ -86,7 +86,6 @@ The harness infers archetype and size from content if not specified.
 
 | ID | Name | Archetype | Size | Description |
 |---|---|---|---|---|
-| devswarm_self_hosting | DevSwarm Self-Hosting | cli | large | nai building nai |
 | simple_library | Simple Library | library | small | Small Python library |
 | cli_tool | CLI Tool | cli | medium | Command-line tool |
 | web_api | Web API Service | web_service | medium | FastAPI service |

@@ -1,4 +1,4 @@
-"""Benchmark specifications for WP9 (SS-EVAL)."""
+"""Benchmark specifications (SS-EVAL)."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class BenchmarkSuite:
     def add_benchmark(self, spec: BenchmarkSpec) -> None:
         self.benchmarks.append(spec)
     
-    def filter(self, archetype: str | None = None, size_grade: str | None = None) -> "BenchmarkSuite":
+    def filter(self, archetype: str | None = None, size_grade: str | None = None) -> BenchmarkSuite:
         filtered = BenchmarkSuite(name=self.name, description=self.description)
         for b in self.benchmarks:
             if archetype and b.archetype != archetype:
@@ -127,13 +127,6 @@ def _parse_benchmark_spec(spec_path: Path, content: str) -> BenchmarkSpec:
 
 # Built-in benchmark suite (EVAL-1)
 BUILTIN_BENCHMARKS = [
-    {
-        "id": "devswarm_self_hosting",
-        "name": "DevSwarm Self-Hosting",
-        "description": "The original devswarm spec - nai building nai",
-        "archetype": "cli",
-        "size_grade": "large",
-    },
     {
         "id": "simple_library",
         "name": "Simple Library",

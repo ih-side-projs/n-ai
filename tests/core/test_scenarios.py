@@ -1,6 +1,6 @@
 """CORE-8 / X8: the six v1 system scenarios (S1-S6) run through the real command line, plus CLI requirements.
 
-Each scenario runs both entry points: the thin `devswarm.py` (v1 command line) and `python -m nai`.
+Each scenario runs through `python -m nai`.
 """
 import json
 import os
@@ -8,13 +8,13 @@ import signal
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pytest
-from tests.core.conftest import ROOT, needs_git
-from nai.testing.stub_server import StubServer, call, reply
 
-ENTRY = {"devswarm.py": [sys.executable, str(ROOT / "devswarm.py")], "python -m nai": [sys.executable, "-m", "nai"]}
+from nai.testing.stub_server import StubServer, call, reply
+from tests.core.conftest import ROOT, needs_git
+
+ENTRY = {"python -m nai": [sys.executable, "-m", "nai"]}
 
 
 @pytest.fixture(params=list(ENTRY))

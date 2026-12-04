@@ -15,6 +15,21 @@ web = Store(".nai/nai.sqlite3", read_only=True)    # web: read-only queries
 Only the runner holds a writable connection. The web process may call
 `enqueue_command()` (a narrow insert) but never mutates nodes or jobs directly.
 
+## Code layout
+
+`nai/store/store.py` is a facade: `Store` combines one mixin per sub-unit, and every
+module-level name (constants, helpers) is re-exported from it.
+
+| Module | Responsibility |
+|--------|----------------|
+| `_base.py` | `StoreBase`: connection, transactions, migrations, layout backfill, events |
+| `_common.py` | Constants (`JOB_KINDS`, `ARTIFACT_KINDS`, transitions, ...) and shared helpers |
+| `projects.py` | Projects, nodes, dependencies, requirements, test records, hashes, status transitions |
+| `jobs.py` | Jobs, the command queue and event listing |
+| `artifacts.py` | Artifacts, approvals, model profiles, tool definitions |
+| `workers.py` | Remote workers and remote tasks |
+| `backup.py` | Backups and project export/import |
+
 ## Schema and migrations
 
 Migrations live in `nai/store/migrations/` and are applied in numeric order on
@@ -24,6 +39,10 @@ open:
   requirements, tests, approvals, tool_defs, model_profiles, backups.
 - `0002_extend_web_actions.sql` — extends command actions for web controls and
   adds tool schema columns.
+- `0003_extend_job_kinds.sql` — adds spec-pipeline job kinds.
+- `0004_project_lifecycle.sql` — adds `cancelled` project status (rebuilds the
+  `projects` table with FK enforcement temporarily disabled so child rows survive).
+- `0005_add_intake_job.sql` — adds the `intake` job kind for structured project intake.
 
 `schema_migrations` records applied versions. `Store.backup_now()`,
 `backup_if_due()` and `backup_keep` provide UTC-daily snapshots.
@@ -39,6 +58,11 @@ any → stale → draft|ready
 `transition_node_status()` is the only status API and raises `InvalidTransition`
 for illegal edges after recording a rejection event.
 
+Project lifecycle statuses are `active`, `paused`, `done`, `cancelled` and
+`archived`. `set_project_status()` validates writes; a project-wide cancel moves
+`active`/`paused` to `cancelled`, and archive/restore moves between `archived`
+and `active`. The runner treats `cancelled` and `archived` as inactive.
+
 ## Content hashing
 
 ```
@@ -47,7 +71,9 @@ content_hash = sha1(spec_text + canonical_json(contract)
 ```
 
 `recompute_project_hashes()` updates every node transactionally and marks
-hash-changed nodes and dependents `stale`.
+hash-changed nodes and dependents `stale`. Design-stage nodes (`draft` and
+`awaiting_approval`) only receive the new hash; they are not invalidated before
+they have been built.
 
 ## Useful methods
 

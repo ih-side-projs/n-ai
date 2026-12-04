@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 _PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
@@ -38,7 +37,7 @@ def _parse_prompt_file(name: str, raw: str) -> SpecPrompt:
 
 
 def get_prompt(name: str) -> SpecPrompt:
-    """Resolve a spec prompt via WP1 promptstore if registered, else local file (X10)."""
+    """Resolve a spec prompt via the SS-CORE promptstore if registered, else local file (X10)."""
     try:
         from nai import promptstore  # type: ignore
 
@@ -55,6 +54,7 @@ def get_prompt(name: str) -> SpecPrompt:
 
 
 # Prompt name constants for each stage
+INTAKE = "intake"
 DECOMPOSE = "decompose"
 SELECT_MAP = "select_map"
 INTERFACES = "interfaces"
@@ -65,6 +65,7 @@ LINT = "lint"  # code-only, no model
 CLARIFY = "clarify"
 
 ALL_PROMPTS = [
+    INTAKE,
     DECOMPOSE,
     SELECT_MAP,
     INTERFACES,
