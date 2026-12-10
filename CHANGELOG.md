@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Change-impact planning (phase 7)
+
+- New `nai docs impact [<rev>|--working-tree] [--request "…"] [--json] [--strict]` (`nai/docs/impact.py`): compares each unit's ingested doc hashes (`nodes.doc_hashes_json`) with the working tree or a commit, and reports the changed units, the units the store's STO-5 rule would mark stale, callers named by `uses`, change-rule violations, and one task per affected unit (its requirements, its pack, its token count and an optional external link). It writes nothing: no statuses, no events, no files. The command needs the project that is backed by the repository (`--project` names one).
+- `Store.project_hash_preview` reuses the content-hash recursion (`_content_hashes`, shared with `_recompute_project_hashes`) with the re-ingest's spec text and contract substituted per node. Only interface changes ripple, so a prose-only edit affects only its own unit; a changed interface affects dependents and the changed unit's children (a child's hash includes its parent's contract). The project unit of a single-application project is matched under its `project.*` hashes.
+- Git revisions are read without a checkout: `gitsafe.resolve_revision` (refuses option-like and unknown revisions) and `gitsafe.docs_at` (`ls-tree`/`show` object reads through the execution seam), assembled by the new `tree.load_files`.
+- `--request` asks the reasoner for unit ids using only `INDEX.md` and the request, through the versioned prompt `nai/prompts/docs_impact_request.txt` and the structured-output seam (X1). The answer is a proposal shown to the owner; unknown ids are dropped with a note, and nothing is applied.
+- A read-only `/projects/{id}/impact` dashboard page (and nav link) renders the report, optionally at a `?rev=` commit. No issue tracking, boards, assignment or notifications, by design.
+- `nai.docs.ingest` helpers are now public and shared with the report: `spec_text_for_unit`, `contract_for_unit` and `node_for_unit`.
+
 ### Node kinds collapsed; single-application projects get an application unit (phase 6b)
 
 - Migration 0012: node kinds are now `project`, `application`, `component` and `integration`. `system` became `project`; `subsystem` and `leaf` became `component` (a leaf is derived: a component without children). Export bundles from older versions are mapped on import; `create_node` rejects the old names.

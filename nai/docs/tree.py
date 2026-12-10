@@ -139,6 +139,7 @@ def _walk(root: Path) -> list[Path]:
 
 
 def load(repo_root: Path, docs_root: Path) -> DocTree:
+    """Load the docs tree from disk."""
     repo_root, docs_root = repo_root.resolve(), docs_root.resolve()
     findings: list[Finding] = []
     try:
@@ -151,11 +152,8 @@ def load(repo_root: Path, docs_root: Path) -> DocTree:
         tree.findings.append(Finding("error", str(docs_root), "docs root is outside the repository"))
         return tree
 
-    dirs: dict[Path, Unit] = {}
+    items: list[tuple[Path, str]] = []
     for path in _walk(docs_root):
-        if len(dirs) > MAX_UNITS:
-            tree.findings.append(Finding("error", tree.rel(docs_root), f"more than {MAX_UNITS} units"))
-            break
         if path.is_symlink():
             tree.findings.append(Finding("error", tree.rel(path), "symlinks are not allowed in a docs tree"))
             continue
@@ -166,15 +164,59 @@ def load(repo_root: Path, docs_root: Path) -> DocTree:
         if path.name == CONFIG_FILE:
             tree.findings.append(Finding("warning", tree.rel(path), f"{CONFIG_FILE} is only read at the docs root"))
             continue
+        if path.stat().st_size > MAX_DOC_BYTES:
+            tree.findings.append(Finding("error", tree.rel(path), f"larger than {MAX_DOC_BYTES // 1024} KiB"))
+            continue
+        items.append((path, path.read_text(encoding="utf-8", errors="replace")))
+    return _assemble(tree, docs_root, items)
+
+
+def load_files(repo_root: Path, docs_root: Path, files: dict[str, str]) -> DocTree:
+    """Load the docs tree from in-memory markdown, e.g. the files at a git revision.
+
+    *files* maps paths relative to *repo_root* to their text; only files under *docs_root* are read.
+    """
+    repo_root, docs_root = repo_root.resolve(), docs_root.resolve()
+    findings: list[Finding] = []
+    try:
+        config = DocsConfig.load(docs_root)
+    except DocsError as exc:
+        findings.append(Finding("error", CONFIG_FILE, str(exc)))
+        config = DocsConfig()
+    tree = DocTree(repo_root, docs_root, config, findings=findings)
+    if docs_root != repo_root and repo_root not in docs_root.parents:
+        tree.findings.append(Finding("error", str(docs_root), "docs root is outside the repository"))
+        return tree
+    items: list[tuple[Path, str]] = []
+    for relative in sorted(files):
+        path = (repo_root / relative).resolve()
+        if docs_root not in path.parents or path.suffix != ".md":
+            continue
+        if path.parent == docs_root and path.name in (INDEX_FILE, CONFIG_FILE):
+            continue
+        text = files[relative]
+        if len(text.encode("utf-8", "replace")) > MAX_DOC_BYTES:
+            tree.findings.append(Finding("error", tree.rel(path), f"larger than {MAX_DOC_BYTES // 1024} KiB"))
+            continue
+        items.append((path, text))
+    return _assemble(tree, docs_root, items)
+
+
+def _assemble(tree: DocTree, docs_root: Path, items: list[tuple[Path, str]]) -> DocTree:
+    """Build units from ``(path, text)`` doc files (both disk and in-memory loading share this)."""
+    if len(items) > MAX_UNITS * len(DOC_TYPES):
+        tree.findings.append(Finding("error", tree.rel(docs_root), f"more than {MAX_UNITS} units"))
+        return tree
+    dirs: dict[Path, Unit] = {}
+    for path, raw in items:
+        if len(dirs) > MAX_UNITS:
+            tree.findings.append(Finding("error", tree.rel(docs_root), f"more than {MAX_UNITS} units"))
+            break
         kind = path.stem
         if kind not in DOC_TYPES:
             tree.findings.append(Finding("warning", tree.rel(path), "not a unit doc (expected functional, design, "
                                                                     "interface or decisions); ignored"))
             continue
-        if path.stat().st_size > MAX_DOC_BYTES:
-            tree.findings.append(Finding("error", tree.rel(path), f"larger than {MAX_DOC_BYTES // 1024} KiB"))
-            continue
-        raw = path.read_text(encoding="utf-8", errors="replace")
         try:
             meta, body = frontmatter.parse(raw, expected_doc=kind)
         except DocsError as exc:

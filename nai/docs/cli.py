@@ -1,4 +1,4 @@
-"""``nai docs``: scaffold, check, index, pack, show, stale, ack and sync for unit docs."""
+"""``nai docs``: scaffold, check, index, pack, show, stale, ack, sync and impact for unit docs."""
 from __future__ import annotations
 
 import argparse
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .. import paths
 from . import check as checks
-from . import index, ops, pack, pointers, tree
+from . import gitsafe, index, ops, pack, pointers, tree
 from .model import INDEX_FILE, LEVELS, DocsError
 
 
@@ -58,6 +58,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     sy = sub.add_parser("sync", help="Regenerate interface blocks from code")
     sy.add_argument("units", nargs="*")
+
+    im = sub.add_parser("impact", help="Report changed units, what they affect, and one task per affected unit")
+    im.add_argument("rev", nargs="?", default=None, help="Git revision to compare with the ingested state")
+    im.add_argument("--working-tree", action="store_true",
+                    help="Compare with the working tree (default when no revision is given)")
+    im.add_argument("--request", default=None,
+                    help="Natural-language request; the model proposes unit ids (a proposal, never acted on)")
+    im.add_argument("--project", default=None, help="Project id (default: the project backed by this repository)")
+    im.add_argument("--db", default=".nai/nai.sqlite3", help="Store database path")
+    im.add_argument("--link", default="", help="Optional external link recorded on each task (e.g. an issue URL)")
+    im.add_argument("--json", action="store_true")
+    im.add_argument("--strict", action="store_true", help="Change-rule violations fail too")
     return ap
 
 
@@ -114,6 +126,9 @@ def _dispatch(args: argparse.Namespace) -> int:
         print(f"created {target.relative_to(repo) if target.is_relative_to(repo) else target}; "
               "fill in the nai:todo placeholders, then run `nai docs index`")
         return 0
+
+    if args.action == "impact":
+        return _impact(args)
 
     t = _load(args)
     if t is None:
@@ -213,3 +228,71 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 1 if sync_failed else 0
 
     raise DocsError(f"unknown action {args.action}")
+
+
+def _impact(args: argparse.Namespace) -> int:
+    """`nai docs impact`: compare the ingested state with the working tree or a revision (design section 10)."""
+    from ..store import Store, StoreError
+    from . import impact
+
+    if args.rev and args.working_tree:
+        raise DocsError("give a revision or --working-tree, not both")
+    repo = _repo(args)
+    db = Path(args.db).expanduser()
+    if not db.is_file():
+        raise DocsError(f"no store at {db}; run `nai project import {repo}` first, or pass --db")
+    try:
+        with Store(db, read_only=True) as store:
+            project = impact.find_project(store, repo, args.project)
+            location = impact.docs_location(project)
+            if location is None:
+                raise DocsError(f"project {project['id']} has no unit docs")
+            docs_repo, docs_root = location
+            if args.root:                     # an explicit --root beats the project's recorded location
+                explicit = Path(args.root)
+                docs_root = explicit if explicit.is_absolute() else docs_repo / explicit
+            if not docs_root.is_dir():
+                raise DocsError(f"unit docs not found under {docs_root}")
+            if args.rev:
+                selected = gitsafe.resolve_revision(docs_repo, args.rev)
+                if docs_root != docs_repo and docs_repo.resolve() not in docs_root.resolve().parents:
+                    raise DocsError(f"docs root {docs_root} is outside the repository {docs_repo}")
+                relative = docs_root.relative_to(docs_repo).as_posix() if docs_root != docs_repo else ""
+                t = tree.load_files(docs_repo, docs_root, gitsafe.docs_at(docs_repo, selected, relative))
+                target = args.rev
+            else:
+                t = tree.load(docs_repo, docs_root)
+                target = "working tree"
+            errors = [f for f in t.findings if f.level == "error"]
+            if t.root_id is None or errors:
+                for finding in errors[:20]:
+                    print(f"ERROR   {finding.where}: {finding.message}", file=sys.stderr)
+                raise DocsError(f"the docs at {target} do not validate; run `nai docs check` there")
+            client = _model_client() if args.request else None
+            report = impact.plan(t, store, project, target=target, request=args.request, client=client,
+                                 external_link=args.link)
+    except StoreError as exc:
+        raise DocsError(str(exc)) from None
+    print(report.to_json() if args.json else report.table())
+    if not report.ok:
+        return 1
+    return 1 if (args.strict and report.violations) else 0
+
+
+def _model_client():
+    """The reasoner client for `--request`: built only when a model answer is actually needed."""
+    from ..config import ConfigError, load_config
+    from ..llm import LLM, MissingDependency
+    from ..models import ModelClient
+
+    try:
+        cfg = load_config()
+        profile = cfg.get_profile(None)
+        server = cfg.server
+        llm = LLM(server.base_url, server.api_key, timeout=server.timeout, stream=False, show_thinking=False,
+                  swap_threshold=server.swap_threshold_seconds)
+    except ConfigError as exc:
+        raise DocsError(f"no model is configured for --request: {exc}") from None
+    except MissingDependency as exc:
+        raise DocsError(f"no model is configured for --request: {exc}") from None
+    return ModelClient(llm, profile)

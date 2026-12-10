@@ -5,7 +5,7 @@ parent = "nai.app.core"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:5d102bac6335839e230dae31f3d9a5df3b3b234a2453bbb0373cf499648e2bf4", doc = "sha256:4d4b64032e47974918ea55d353016ca89cd9f9ad068ae0517d0435d66f2ed3e7" }
+hashes = { code = "sha256:4a494763fbfff86c1c9ea57bf382559a2ab6b92e2c8b9f1f2c6e0505e73bb87c", doc = "sha256:4d4b64032e47974918ea55d353016ca89cd9f9ad068ae0517d0435d66f2ed3e7" }
 +++
 
 # Model client and structured output: design

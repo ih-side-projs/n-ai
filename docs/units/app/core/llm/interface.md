@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.text"]
 interface_source = "code"
-hashes = { code = "sha256:5d102bac6335839e230dae31f3d9a5df3b3b234a2453bbb0373cf499648e2bf4", doc = "sha256:6690af643613d98cdfaa29e166a477df74ff22d69a7a6098bc46919eec73c3b6" }
+hashes = { code = "sha256:4a494763fbfff86c1c9ea57bf382559a2ab6b92e2c8b9f1f2c6e0505e73bb87c", doc = "sha256:6690af643613d98cdfaa29e166a477df74ff22d69a7a6098bc46919eec73c3b6" }
 +++
 
 # Model client and structured output: interface

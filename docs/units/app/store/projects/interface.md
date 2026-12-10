@@ -7,7 +7,7 @@ doc = "interface"
 status = "unreviewed"
 uses = ["nai.app.core.layout", "nai.app.docs", "nai.app.store.base"]
 interface_source = "code"
-hashes = { code = "sha256:489b309edfe8f72980263c9a9259ae8d3eaf5ce2602738d57ebc65682c2348ab", doc = "sha256:674e92b1a4ef0502fca1d9365d688c2c62ff4fb8b875d94bcbfd99181f68b250" }
+hashes = { code = "sha256:c572526405ff551a5e07609e0c68737fb9d3649b69844231d43cc10a9718646e", doc = "sha256:ba843454ad058debfa012b8a538dfeab001438ce295317a0b1d9fc6892caccd7" }
 +++
 
 # Projects and nodes: interface
@@ -67,6 +67,8 @@ class ProjectsMixin(StoreBase):
     def increment_node_attempts(self, node_id: str, amount: int=1) -> int: ...
         # Increment the persisted node attempt counter and return its new value.
     def recompute_project_hashes(self, project_id: str) -> dict[str, str]: ...
+    def project_hash_preview(self, project_id: str, overrides: dict[str, dict[str, Any]]) -> dict[str, dict[str, str]]: ...
+        # What ``recompute_project_hashes`` would change if *overrides* were written, writing nothing.
     def transition_node_status(self, node_id: str, new_status: str, *, note: str='', data: dict[str, Any] | None=None) -> str: ...
         # Apply the authoritative node-status transition function.
     def replace_requirements(self, node_id: str, requirements: Sequence[dict[str, Any]]) -> None: ...

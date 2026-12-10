@@ -5,9 +5,9 @@ parent = "nai.app"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.core.llm", "nai.app.langs.base", "nai.app.service", "nai.app.store", "nai.app.tools"]
+uses = ["nai.app.core.llm", "nai.app.docs", "nai.app.langs.base", "nai.app.service", "nai.app.store", "nai.app.tools"]
 interface_source = "code"
-hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:dec13565b1aa8c26d949bd110b53e31e651dcd52ec27fac54f1f516f1466a565" }
+hashes = { code = "sha256:2613224f7279ea8d0aeb1af1de07f019b247386ce96095a3f18868988e4fe3d2", doc = "sha256:ebe199df780cc84863882c4347942caee8d3d9fe38dad527342723a1b728e27e" }
 +++
 
 # Web dashboard: interface
@@ -60,6 +60,7 @@ POST   /projects/{project_id}/control/pause  -> control_pause
 POST   /projects/{project_id}/control/reorder  -> control_reorder
 POST   /projects/{project_id}/control/resume  -> control_resume
 GET    /projects/{project_id}/files/{relative_path:path}  -> project_file
+GET    /projects/{project_id}/impact  -> impact_page
 POST   /projects/{project_id}/intake/answers  -> project_intake_answers
 POST   /projects/{project_id}/intake/begin  -> project_intake_begin
 GET    /projects/{project_id}/logs  -> logs_page

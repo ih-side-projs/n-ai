@@ -7,7 +7,7 @@ doc = "functional"
 status = "unreviewed"
 title = "Model client and structured output"
 code_paths = ["nai/llm.py", "nai/models.py", "nai/config.py", "nai/structured.py", "nai/promptstore.py", "nai/prompts/__init__.py", "nai/prompts/*.txt"]
-hashes = { code = "sha256:5d102bac6335839e230dae31f3d9a5df3b3b234a2453bbb0373cf499648e2bf4", doc = "sha256:4ee9b06a918a70da8ba7a6f26de72d9820df25484b3333a3f54a929c7f69a28a" }
+hashes = { code = "sha256:4a494763fbfff86c1c9ea57bf382559a2ab6b92e2c8b9f1f2c6e0505e73bb87c", doc = "sha256:4ee9b06a918a70da8ba7a6f26de72d9820df25484b3333a3f54a929c7f69a28a" }
 +++
 
 # Model client and structured output

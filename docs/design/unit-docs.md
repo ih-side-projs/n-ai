@@ -802,6 +802,44 @@ evaluated or interpolated into commands.
 
 The output is a CLI report (a table plus JSON) and a read-only dashboard page.
 
+### 10.1 As built (Phase 7)
+
+`nai docs impact [<rev>|--working-tree] [--request "…"] [--project ID] [--db PATH] [--link URL]
+[--json] [--strict]` (`nai/docs/impact.py`). The project is the one whose import source or
+workspace is the repository; `--project` names one explicitly. Nothing is written to the store,
+the docs or the repository.
+
+- **Ingested state:** each unit's `nodes.doc_hashes_json`, recorded when the docs were ingested
+  (import) or written (the store's write-through). A single-application project's project unit
+  is matched under its `project.*` keys (section 5.1a). Units with no node are `new`; nodes
+  whose docs are gone are reported as removed and left untouched.
+- **Target state:** the working tree (default), or a commit read without a checkout
+  (`gitsafe.docs_at` → `tree.load_files`). `resolve_revision` refuses option-like and unknown
+  revisions.
+- **Impact set:** `Store.project_hash_preview` reuses the `recompute_project_hashes` recursion
+  (`_content_hashes`) with the re-ingest's spec text and contract substituted per changed unit,
+  and writes nothing. Therefore a prose-only edit ripples nowhere, an interface change reaches a
+  unit's **dependents** (a dependency's contract is hashed) and its **children** (a child's hash
+  includes its parent's contract), and no status changes in the store.
+- **Callers:** units whose `uses` names a changed unit are added when that unit's interface
+  changed, even across subtrees where a store dependency cannot exist.
+- **Change-rule violations:** a changed unit that has children, whose interface did not change.
+  The project unit is exempt: its functional and design docs hold the brief, goals and
+  environment constraints by definition (section 3.7), so a project-level prose edit is never a
+  misplaced child fact. Violations are warnings; `--strict` makes them fail.
+- **Tasks:** one per changed or affected unit in tree order: its requirements, its pack
+  (`--changing-interface` when the unit's own interface changed) and the pack's rendered token
+  count. The optional `external_link` is the only extra field.
+- **Requests:** the versioned prompt `docs_impact_request@1` receives `INDEX.md` and the request,
+  both in `NAI-DATA` delimiters, and answers through `structured.call_structured_json` (X1) with
+  `{"units": [...], "reason": "..."}`. Unknown ids are dropped with a note. The list is a
+  proposal: it appears in the report and adds tasks, and the deterministic steps above still run.
+  Nothing is applied.
+- **Dashboard:** `/projects/{id}/impact` (in `nai/web/routes/projects.py`, so registration order
+  is unchanged) renders the same report and accepts `?rev=`. It never calls a model and never
+  writes; a docs tree that does not validate is shown as an error instead of a report.
+- **Not built, by design:** issue tracking, boards, assignment and notifications.
+
 ---
 
 ## 11. Legacy removal

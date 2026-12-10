@@ -536,16 +536,36 @@ class ProjectsMixin(StoreBase):
         with self._transaction() as conn:
             return self._recompute_project_hashes(conn, project_id)
 
-    def _recompute_project_hashes(self, conn: sqlite3.Connection, project_id: str) -> dict[str, str]:
+    def _hash_inputs(self, conn: sqlite3.Connection, project_id: str,
+                     ) -> tuple[list[sqlite3.Row], dict[str, list[str]]]:
         rows = conn.execute("SELECT * FROM nodes WHERE project_id=?", (project_id,)).fetchall()
-        by_id = {row["id"]: row for row in rows}
         if not rows:
-            return {}
+            return rows, {}
         dep_map: dict[str, list[str]] = {}
-        for node_id in by_id:
-            dep_map[node_id] = [r["dependency_node_id"] for r in conn.execute(
-                "SELECT dependency_node_id FROM node_dependencies WHERE node_id=? ORDER BY ordinal", (node_id,)
+        for row in rows:
+            dep_map[row["id"]] = [r["dependency_node_id"] for r in conn.execute(
+                "SELECT dependency_node_id FROM node_dependencies WHERE node_id=? ORDER BY ordinal", (row["id"],)
             ).fetchall()]
+        return rows, dep_map
+
+    def _content_hashes(self, rows: list[sqlite3.Row], dep_map: dict[str, list[str]],
+                        overrides: dict[str, dict[str, Any]] | None = None) -> dict[str, str]:
+        """STO-5 content hashes for a project's rows, without writing anything.
+
+        *overrides* maps a node id to replacement ``spec_text`` and/or ``contract`` values, so a caller can
+        ask what the hashes would be once a given spec or contract is stored (``nai docs impact``).
+        """
+        by_id = {row["id"]: row for row in rows}
+        over: dict[str, dict[str, Any]] = overrides or {}
+
+        def spec_of(node_id: str) -> str:
+            return str(over.get(node_id, {}).get("spec_text", by_id[node_id]["spec_text"] or ""))
+
+        def contract_of(node_id: str) -> Any:
+            replacement = over.get(node_id, {})
+            if "contract" in replacement:
+                return replacement["contract"]
+            return json.loads(by_id[node_id]["contract_json"] or "{}")
 
         hashes: dict[str, str] = {}
         visiting: set[str] = set()
@@ -562,7 +582,7 @@ class ProjectsMixin(StoreBase):
             if parent_id:
                 if parent_id not in by_id:
                     raise StoreError(f"node {node_id} has missing parent {parent_id}")
-                parent_contract = json.loads(by_id[parent_id]["contract_json"] or "{}")
+                parent_contract = contract_of(parent_id)
                 # Calculate the parent first to guarantee a stable hierarchy traversal.
                 calculate(parent_id)
             dependency_hashes = []
@@ -571,31 +591,57 @@ class ProjectsMixin(StoreBase):
                     raise DependencyError(f"node {node_id} references missing dependency {dependency_id}")
                 calculate(dependency_id)  # cycle detection + update the dependency itself
                 # Only the dependency's interface participates (amended §4).
-                dep_contract = json.loads(by_id[dependency_id]["contract_json"] or "{}")
-                dependency_hashes.append(sha1_text(canonical_json(dep_contract)))
-            new_hash = content_hash(
-                row["spec_text"],
-                json.loads(row["contract_json"] or "{}"),
-                dependency_hashes,
-                parent_contract,
-            )
-            hashes[node_id] = new_hash
-            old_hash = row["content_hash"]
-            if old_hash != new_hash:
-                conn.execute("UPDATE nodes SET content_hash=?, updated_at=? WHERE id=?", (new_hash, utc_now(), node_id))
-                if old_hash is not None:
-                    self._mark_node_stale(conn, row, old_hash, new_hash)
-                    self._insert_event(
-                        conn, project_id, node_id=node_id, event_type="node.content_hash_changed",
-                        message=f"Content hash changed for node '{row['name']}'",
-                        data={"old_hash": old_hash, "new_hash": new_hash},
-                    )
+                dependency_hashes.append(sha1_text(canonical_json(contract_of(dependency_id))))
+            hashes[node_id] = content_hash(spec_of(node_id), contract_of(node_id), dependency_hashes,
+                                           parent_contract)
             visiting.remove(node_id)
-            return new_hash
+            return hashes[node_id]
 
         # Parent-first recursion plus dependency recursion handles arbitrary row order.
         for node_id in sorted(by_id):
             calculate(node_id)
+        return hashes
+
+    def project_hash_preview(self, project_id: str,
+                             overrides: dict[str, dict[str, Any]]) -> dict[str, dict[str, str]]:
+        """What ``recompute_project_hashes`` would change if *overrides* were written, writing nothing.
+
+        Returns ``{node_id: {"old": ..., "new": ...}}`` for every node whose STO-5 content hash would change;
+        nodes without a previous hash are left out. Read-only, so a report can be produced without touching
+        the store's state or statuses.
+        """
+        rows, dep_map = self._hash_inputs(self.conn, project_id)
+        if not rows:
+            return {}
+        hashes = self._content_hashes(rows, dep_map, overrides)
+        old = {row["id"]: row["content_hash"] for row in rows}
+        return {node_id: {"old": old[node_id] or "", "new": value}
+                for node_id, value in sorted(hashes.items())
+                if old[node_id] and old[node_id] != value}
+
+    def _recompute_project_hashes(self, conn: sqlite3.Connection, project_id: str, *,
+                                  overrides: dict[str, dict[str, Any]] | None = None,
+                                  write: bool = True) -> dict[str, str]:
+        rows, dep_map = self._hash_inputs(conn, project_id)
+        by_id = {row["id"]: row for row in rows}
+        if not rows:
+            return {}
+        hashes = self._content_hashes(rows, dep_map, overrides)
+        if not write:
+            return hashes
+        for node_id in sorted(by_id):
+            row, new_hash = by_id[node_id], hashes[node_id]
+            old_hash = row["content_hash"]
+            if old_hash == new_hash:
+                continue
+            conn.execute("UPDATE nodes SET content_hash=?, updated_at=? WHERE id=?", (new_hash, utc_now(), node_id))
+            if old_hash is not None:
+                self._mark_node_stale(conn, row, old_hash, new_hash)
+                self._insert_event(
+                    conn, project_id, node_id=node_id, event_type="node.content_hash_changed",
+                    message=f"Content hash changed for node '{row['name']}'",
+                    data={"old_hash": old_hash, "new_hash": new_hash},
+                )
         return hashes
 
     def _mark_node_stale(self, conn: sqlite3.Connection, old_row: sqlite3.Row, old_hash: str, new_hash: str) -> None:

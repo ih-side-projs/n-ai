@@ -330,3 +330,50 @@ def test_application_named_app_replaces_the_stand_in_unit(tmp_path: Path, store:
     store.update_node_spec(root, "# Root\n\nchanged\n")       # a later root write must keep the real app's docs
     body = (Path(project["workspace_path"]) / "specs" / "app" / "functional.md").read_text(encoding="utf-8")
     assert "the real app" in body
+
+
+# --------------------------------------------------------------------------- change impact (Phase 7)
+def test_impact_on_a_single_app_project_separates_the_project_and_application_units(tmp_path: Path,
+                                                                                    store: Store) -> None:
+    """The root backs two units; an impact report attributes each doc hash to the right one."""
+    from nai.docs import impact
+
+    project = _project(store, tmp_path)
+    pid = project["id"]
+    workspace = Path(project["workspace_path"])
+    root = store.create_node(pid, "root", "project", spec_text="# Root\n\nRoot does the work.")
+    store.create_node(pid, "core", "component", parent_id=root, spec_text="# Core\n\nCore does work.")
+
+    def report() -> impact.ImpactReport:
+        return impact.plan(tree.load(workspace, workspace / "specs"), store, store.get_project(pid))
+
+    assert report().changed == [] and report().affected == [] and report().errors == []
+
+    # The project brief belongs to the project unit only; the root node's spec is unchanged.
+    brief = workspace / "specs" / "functional.md"
+    meta, _body = frontmatter.parse(brief.read_text(encoding="utf-8"), expected_doc="functional")
+    brief.write_text(frontmatter.render(meta) + "\n# Demo Proj\n\nA brand new brief.\n", encoding="utf-8")
+    changes = report().changed
+    assert [c.unit for c in changes] == [emit.unit_id(project, "")]
+    assert changes[0].node_id == ""                     # no node of its own: the brief lives on the project
+    assert changes[0].level == "project"
+    ingest.sync_project(store, store.get_project(pid))  # the brief is ingested: no change left
+    assert report().changed == []
+
+    # The application unit is the root's spec: editing it is a real STO-5 change on the root node.
+    app_functional = workspace / "specs" / "app" / "functional.md"
+    meta, _body = frontmatter.parse(app_functional.read_text(encoding="utf-8"), expected_doc="functional")
+    app_functional.write_text(frontmatter.render(meta) + "\n# Root\n\nRoot does more work.\n", encoding="utf-8")
+    changes = report().changed
+    assert [c.unit for c in changes] == [emit.unit_id(project, emit.APP_SEGMENT)]
+    assert changes[0].node_id == root
+    ingest.sync_project(store, store.get_project(pid))
+
+    # An application interface change ripples to its components through the parent contract.
+    app_interface = workspace / "specs" / "app" / "interface.md"
+    app_interface.write_text(app_interface.read_text(encoding="utf-8") + "\nExports do_work().\n",
+                             encoding="utf-8")
+    report_after = report()
+    assert [c.unit for c in report_after.changed] == [emit.unit_id(project, emit.APP_SEGMENT)]
+    assert [a.reason for a in report_after.affected] == ["parent-interface"]
+    assert report_after.tasks[0].changing_interface is True

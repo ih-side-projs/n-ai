@@ -34,7 +34,7 @@ Extras:
 
 ```bash
 pytest -q
-# 1788 passed, 7 skipped (some skip without a toolchain)
+# 1818 passed, 7 skipped (some skip without a toolchain)
 
 nai --help
 nai run --help

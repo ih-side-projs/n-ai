@@ -97,13 +97,14 @@ def dangerous_config(repo: Path) -> list[str]:
     return sorted(set(found))
 
 
-def _git(repo: Path, *args: str, timeout: float = 60) -> tuple[int, str]:
+def _git(repo: Path, *args: str, timeout: float = 60, output_cap: int | None = None) -> tuple[int, str]:
     from ..exec import PHASE_RUN, LocalTarget
 
     target = LocalTarget(repo, default_timeout=timeout)
     try:
         result = target.run(["git", *HARDENING, "-C", str(repo), *args], cwd=str(repo), timeout=timeout,
-                            env_overrides={"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}, phase=PHASE_RUN)
+                            env_overrides={"GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"},
+                            output_cap=output_cap, phase=PHASE_RUN)
     finally:
         target.close()
     return result.exit_code, result.output
@@ -140,3 +141,45 @@ def ensure_branch(repo: Path, name: str, at: str) -> bool:
     if rc != 0:
         raise DocsError(f"could not create branch {name}: {out.strip()[:200]}")
     return True
+
+
+#: A revision may not start with "-" (it would be read as an option) or contain whitespace.
+_REV_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/~^-]{0,199}$")
+#: One doc is at most 256 KiB (``tree.MAX_DOC_BYTES``); the capture cap leaves room for git's own noise.
+_DOC_CAP = 320 * 1024
+
+
+def resolve_revision(repo: Path, rev: str) -> str:
+    """The full commit sha of *rev* in *repo*, or ``DocsError`` (never a branch or tag name)."""
+    if not _REV_RE.match(rev) or ".." in rev:
+        raise DocsError(f"invalid revision {rev!r}")
+    rc, out = _git(repo, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}")
+    sha = out.strip()
+    if rc != 0 or not re.fullmatch(r"[0-9a-f]{40,64}", sha):
+        raise DocsError(f"revision {rev!r} is not a commit in {repo}")
+    return sha
+
+
+def docs_at(repo: Path, rev: str, subdir: str = "", *, max_files: int = 5000) -> dict[str, str]:
+    """``{path relative to repo: text}`` of the ``*.md`` files under *subdir* at commit *rev*.
+
+    Read-only object reads through the execution seam: no checkout, no filters, no hooks. A revision that
+    names a file with a colon in its path is refused rather than guessed at (``rev:path`` syntax).
+    """
+    prefix = subdir.strip("/")
+    argv = ["ls-tree", "-r", "-z", "--name-only", rev] + (["--", prefix] if prefix else [])
+    rc, out = _git(repo, *argv, output_cap=8 * 1024 * 1024)
+    if rc != 0:
+        raise DocsError(f"git ls-tree failed for {rev}: {out.strip()[:200]}")
+    paths = sorted(p for p in out.split("\0") if p.endswith(".md"))
+    if len(paths) > max_files:
+        raise DocsError(f"more than {max_files} markdown files under {prefix or '.'} at {rev}")
+    files: dict[str, str] = {}
+    for path in paths:
+        if ":" in path or path.startswith("-"):
+            raise DocsError(f"refusing a path that git would read as a revision or an option: {path!r}")
+        rc, text = _git(repo, "show", f"{rev}:{path}", output_cap=_DOC_CAP)
+        if rc != 0:
+            raise DocsError(f"git show {rev}:{path} failed: {text.strip()[:200]}")
+        files[path] = text
+    return files

@@ -5,7 +5,7 @@ parent = "nai.app.store"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:489b309edfe8f72980263c9a9259ae8d3eaf5ce2602738d57ebc65682c2348ab", doc = "sha256:a5b8b99265744a78c8cef7935476d6b38898af1c1ee417dda3e835c285a476f3" }
+hashes = { code = "sha256:c572526405ff551a5e07609e0c68737fb9d3649b69844231d43cc10a9718646e", doc = "sha256:238b0963e80f0b5fd23434492fa9a2a7c85026bbd75f95f5c319ffa2b706590e" }
 +++
 
 # Projects and nodes: design
@@ -20,7 +20,10 @@ in the same project (`_validate_dependencies`), then recomputes hashes in the sa
 `DependencyCycleError` on a cycle. Each node's hash is `content_hash(spec_text, contract,
 dependency_contract_hashes, parent_contract)`; only a dependency's contract (its interface) is hashed,
 per the §4 amendment. When an old hash differs, the row is updated and `_mark_node_stale` moves
-non-`draft`/`awaiting_approval` nodes to `stale` through `_apply_node_status_transition`.
+non-`draft`/`awaiting_approval` nodes to `stale` through `_apply_node_status_transition`. The recursion
+itself lives in `_content_hashes`, which takes optional per-node `spec_text`/`contract` overrides and
+writes nothing; `project_hash_preview` uses it to report what a re-ingest would change (the docs
+change-impact report) without touching hashes, statuses or events.
 
 That function is the single status gate: it checks `_ALLOWED_TRANSITIONS`, writes `node.status_changed`
 (and `node.transition_rejected` for a bad edge, returning the message so the caller can commit), and on

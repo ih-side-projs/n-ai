@@ -5,15 +5,15 @@ parent = "nai.app"
 level = "component"
 doc = "interface"
 status = "unreviewed"
-uses = ["nai.app.core.cli", "nai.app.core.layout", "nai.app.exec", "nai.app.langs.base", "nai.app.store"]
+uses = ["nai.app.core.cli", "nai.app.core.layout", "nai.app.core.llm", "nai.app.exec", "nai.app.langs.base", "nai.app.store"]
 interface_source = "code"
-hashes = { code = "sha256:413755bc24af79e840c6487cbc4390950e6cb772430c7095e3a8cc65556311d1", doc = "sha256:f6b84dfeb4a91733a1a1b3d8331670e9712f9a100673ed8e38a0be24a9797fc8" }
+hashes = { code = "sha256:5db79bedfa4adbaab0a6469126a0b28a876dab94dbffc533b73c5fb864401f6d", doc = "sha256:b77b16745d67bc6c53668c160ec149705a54ddd4f3ec3fc1a1b22643966fd115" }
 +++
 
 # Unit docs tooling: interface
 
-Exposes the `nai docs` command and the `nai.docs` API: `load`/`DocTree`, `check`, `pack.build`,
-`ops.sync_unit`/`ack_unit`/`scaffold`, and pointer helpers. It reads repository files only; trusted
+Exposes the `nai docs` command and the `nai.docs` API: `load`/`load_files`/`DocTree`, `check`, `pack.build`,
+`ops.sync_unit`/`ack_unit`/`scaffold`, `impact.plan`/`docs_location`, and pointer helpers. It reads repository files only; trusted
 extractors import `nai.*` callables and create a temporary store for schema extraction. Writes are atomic
 inside the repository; checks return `Finding`s and packs flow to pipeline prompts.
 
@@ -29,6 +29,15 @@ nai docs
     --strict
     --fast
     --verbose/-v
+  nai docs impact
+    rev  [nargs=?]
+    --working-tree
+    --request REQUEST
+    --project PROJECT
+    --db DB
+    --link LINK
+    --json
+    --strict
   nai docs index
     --check
   nai docs pack
@@ -55,7 +64,7 @@ nai docs
     units  [nargs=*]
 ```
 
-```nai-interface kind="python-api" target="nai/docs/__init__.py,nai/docs/tree.py,nai/docs/check.py::check,nai/docs/pack.py::build,nai/docs/ops.py::sync_unit,nai/docs/ops.py::ack_unit,nai/docs/ops.py::scaffold,nai/docs/cli.py::build_parser,nai/docs/extract.py::generate,nai/docs/ingest.py::import_repo"
+```nai-interface kind="python-api" target="nai/docs/__init__.py,nai/docs/tree.py,nai/docs/check.py::check,nai/docs/pack.py::build,nai/docs/ops.py::sync_unit,nai/docs/ops.py::ack_unit,nai/docs/ops.py::scaffold,nai/docs/cli.py::build_parser,nai/docs/extract.py::generate,nai/docs/ingest.py::import_repo,nai/docs/impact.py::plan,nai/docs/impact.py::docs_location"
 # nai/docs/__init__.py
 # re-exports: DocTree, DocsConfig, DocsError, Finding, Unit, find_docs_root, load, repo_root_for
 
@@ -90,6 +99,10 @@ def repo_root_for(start: Path) -> Path: ...
 def find_docs_root(repo_root: Path, explicit: str | Path | None=None) -> Path | None: ...
 
 def load(repo_root: Path, docs_root: Path) -> DocTree: ...
+    # Load the docs tree from disk.
+
+def load_files(repo_root: Path, docs_root: Path, files: dict[str, str]) -> DocTree: ...
+    # Load the docs tree from in-memory markdown, e.g. the files at a git revision.
 
 # re-exports: CONFIG_FILE, DEFAULT_ROOTS, DOC_TYPES, Doc, DocsConfig, DocsError, ID_RE, INDEX_FILE, Path, REQUIRED_DOCS, Unit, dataclass, field, frontmatter
 
@@ -122,4 +135,12 @@ def generate(block: MachineBlock, unit: Unit, root: Path) -> str: ...
 # nai/docs/ingest.py::import_repo
 def import_repo(store: Any, path: str | Path, *, docs_root: str | None=None, name: str | None=None, output_root: str | Path | None=None, dry_run: bool=False, today: str | None=None) -> ImportReport: ...
     # Validate and ingest a repository's unit docs into *store* (see the module docstring).
+
+# nai/docs/impact.py::plan
+def plan(tree: DocTree, store: Any, project: dict[str, Any], *, target: str='working tree', request: str | None=None, client: Any=None, external_link: str='') -> ImpactReport: ...
+    # Build the change-impact report for one project (see the module docstring).
+
+# nai/docs/impact.py::docs_location
+def docs_location(project: dict[str, Any]) -> tuple[Path, Path] | None: ...
+    # ``(repo root, docs root)`` for a project's unit docs, or None when it has none.
 ```

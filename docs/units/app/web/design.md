@@ -5,7 +5,7 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:b67789e90468fa2eb0ba832f44d0c633c42c973e4a2eabef693e0a26549d82b6" }
+hashes = { code = "sha256:2613224f7279ea8d0aeb1af1de07f019b247386ce96095a3f18868988e4fe3d2", doc = "sha256:eaa60381414e181a01848b9848dbfa1f11459fa09ed95f5307ddf57f06ac3a7a" }
 +++
 
 # Web dashboard: design
@@ -28,5 +28,8 @@ node editor page renders a unified diff against the doc text recorded with the l
 saving enqueues `edit_doc`.
 
 Node edits, mark-stale, rerun-stage and language changes all enqueue runner commands (`edit_doc`,
-`mark_stale`, `rerun_stage`, `set_language`); the web checks only that the node exists. Intake answers
+`mark_stale`, `rerun_stage`, `set_language`); the web checks only that the node exists. The
+`/projects/{id}/impact` page is the one docs view: it loads the project's docs tree (or a `?rev=`
+commit through `docs_at`/`load_files`), refuses a tree that does not validate, and renders
+`nai.docs.impact.plan` with no request and no client, so it is read-only and never calls a model. Intake answers
 are still saved directly (`save_intake_answers`), by design.

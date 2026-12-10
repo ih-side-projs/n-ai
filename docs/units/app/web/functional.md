@@ -7,15 +7,12 @@ doc = "functional"
 status = "unreviewed"
 title = "Web dashboard"
 code_paths = ["nai/web/**/*.py", "nai/workflow.py", "nai/web/templates/*.html", "nai/web/static/*"]
-hashes = { code = "sha256:cda0364561bac26d536c67c8f7949621cd30d07087ff8bd8e5094e595d778053", doc = "sha256:71f027e58cd6f88db8e1c3d35833cfa52917119f01685ea85f0392cb9d846a3c" }
+hashes = { code = "sha256:2613224f7279ea8d0aeb1af1de07f019b247386ce96095a3f18868988e4fe3d2", doc = "sha256:508aae28503d8c8eae7ac184e5492b8516d29b367b095401b526650995e02f0a" }
 +++
 
 # Web dashboard
 
 Server-rendered FastAPI dashboard for projects, approvals, logs, metrics, tools, models and service control.
-
-Reads store state read-only and enqueues POSTs as runner commands; pages and `/api` show trees, specs,
-approvals and metrics.
 
 ## Requirements
 
@@ -34,3 +31,4 @@ approvals and metrics.
 - **WEB-13** State changes are POST-only with CSRF and same-origin checks; remote binds need a token.
 - **WEB-14** Pages use a viewport meta and local CSS/JS only.
 - **WEB-15** `/api/...` endpoints mirror the project, node, log, metric, model and tool page data.
+- **WEB-16** A read-only change-impact page renders a project's unit-docs report; no model, no writes.

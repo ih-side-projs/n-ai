@@ -8,6 +8,9 @@ from typing import Any
 from fastapi import Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from nai.docs import gitsafe, impact
+from nai.docs import tree as docs_tree
+from nai.docs.model import DocsError
 from nai.store import Store, StoreError
 
 from ...langs import registry as language_registry
@@ -256,3 +259,45 @@ def register(app, ctx: AppContext) -> None:
         project = project_or_404(store, project_id)
         metrics = build_project_metrics(store, project)
         return render(request, "metrics.html", {"project": project, "metrics": metrics, "active_page": "metrics"})
+
+    @app.get("/projects/{project_id}/impact", response_class=HTMLResponse)
+    def impact_page(project_id: str, request: Request, rev: str | None = None,
+                    store: Store = Depends(get_store)):
+        """Read-only change-impact report for the project's unit docs (design section 10)."""
+        project = project_or_404(store, project_id)
+        report = None
+        error = None
+        location = impact.docs_location(project)
+        if location is None:
+            error = "This project has no unit docs on disk."
+        else:
+            docs_repo, docs_root = location
+            if not docs_root.is_dir():
+                error = "This project has no unit docs on disk."
+            else:
+                try:
+                    if rev:
+                        selected = gitsafe.resolve_revision(docs_repo, rev)
+                        relative = (docs_root.relative_to(docs_repo).as_posix()
+                                    if docs_root != docs_repo else "")
+                        loaded = docs_tree.load_files(
+                            docs_repo, docs_root, gitsafe.docs_at(docs_repo, selected, relative))
+                        target = rev
+                    else:
+                        loaded = docs_tree.load(docs_repo, docs_root)
+                        target = "working tree"
+                    findings = [f for f in loaded.findings if f.level == "error"]
+                    if loaded.root_id is None or findings:
+                        detail = "; ".join(f"{f.where}: {f.message}" for f in findings[:20])
+                        error = f"The docs at {target} do not validate; run `nai docs check` there."
+                        if detail:
+                            error = f"{error} {detail}"
+                    else:
+                        # No request/client: the dashboard never calls a model.
+                        report = impact.plan(loaded, store, project, target=target)
+                except DocsError as exc:
+                    error = str(exc)
+                except (OSError, ValueError) as exc:
+                    error = f"{type(exc).__name__}: {exc}"
+        return render(request, "impact.html", {"project": project, "report": report, "error": error,
+                      "rev": rev, "active_page": "impact"})

@@ -104,7 +104,8 @@ def _candidates(repo: Path, docs_root: Path | None, t: DocTree | None) -> list[s
     return sorted(found)[:50]
 
 
-def _spec_text(unit: Unit) -> str:
+def spec_text_for_unit(unit: Unit) -> str:
+    """The node's ``spec_text`` for *unit*: its functional and design bodies."""
     parts = []
     for kind in ("functional", "design"):
         doc = unit.docs.get(kind)
@@ -113,7 +114,7 @@ def _spec_text(unit: Unit) -> str:
     return "\n\n".join(parts) + "\n"
 
 
-def _contract(unit: Unit) -> dict[str, Any]:
+def contract_for_unit(unit: Unit) -> dict[str, Any]:
     """Interface facts the store hashes for dependents (STO-5): a change here stales the unit's dependents."""
     contract: dict[str, Any] = {}
     doc = unit.interface
@@ -289,7 +290,7 @@ def _apply(store: Any, t: DocTree, project_id: str, report: ImportReport) -> Non
             node_id = store.create_node(
                 project_id, _node_name(unit, taken), LEVEL_KIND[unit.level], parent_id=parent_node,
                 objective=markdown.summary(unit.functional.body) if unit.functional else unit.title,
-                spec_text=_spec_text(unit), contract=_contract(unit), settings=_settings(unit))
+                spec_text=spec_text_for_unit(unit), contract=contract_for_unit(unit), settings=_settings(unit))
             report.created.append(unit.id)
         else:
             node_id = node["id"]
@@ -297,8 +298,8 @@ def _apply(store: Any, t: DocTree, project_id: str, report: ImportReport) -> Non
                 node_of[unit.id] = node_id
                 report.unchanged.append(unit.id)
                 continue
-            store.update_node_spec(node_id, _spec_text(unit))
-            store.update_node_contract(node_id, _contract(unit))
+            store.update_node_spec(node_id, spec_text_for_unit(unit))
+            store.update_node_contract(node_id, contract_for_unit(unit))
             store.update_node_settings(node_id, _settings(unit))
             current = store.get_node(node_id) or {}
             if current.get("status") in STALE_FROM:
@@ -322,6 +323,22 @@ def _apply(store: Any, t: DocTree, project_id: str, report: ImportReport) -> Non
         except Exception as exc:  # noqa: BLE001 - e.g. a dependency cycle; recorded, uses stay in settings
             report.notes.append(f"{unit.id}: sibling dependencies not recorded: {exc}")
     report.orphaned = _orphans(store, project_id, t)
+
+
+def node_for_unit(store: Any, project_id: str, unit: Unit, single_app: bool) -> tuple[dict[str, Any] | None, str]:
+    """The node that backs *unit*, and the prefix its doc-hash keys carry.
+
+    A single-application project's root backs two units: the application unit under its own ``doc_id`` and
+    the project unit, whose hashes are kept under ``project.*`` (design section 2.1, as built in Phase 6b).
+    Returns ``(None, "")`` for a unit with no node in the store.
+    """
+    from . import emit
+
+    node = store.node_by_doc_id(project_id, unit.id)
+    if node is None and single_app and unit.level == "project":
+        roots = store.list_nodes(project_id, parent_id=None) or []
+        return (roots[0] if roots else None), emit.PROJECT_PREFIX
+    return node, ""
 
 
 def _strip_heading(body: str) -> str:
@@ -351,12 +368,7 @@ def sync_project(store: Any, project: dict[str, Any]) -> list[str]:
     changed: list[str] = []
     single = bool(getattr(store, "project_single_app", lambda _pid: False)(project["id"]))
     for unit in sorted(t.units.values(), key=lambda u: u.id):
-        node = store.node_by_doc_id(project["id"], unit.id)
-        prefix = ""
-        if node is None and single and unit.level == "project":
-            # A single-application project's project unit is backed by the root (brief + ``project.*`` hashes).
-            roots = store.list_nodes(project["id"], parent_id=None) or []
-            node, prefix = (roots[0] if roots else None), emit.PROJECT_PREFIX
+        node, prefix = node_for_unit(store, project["id"], unit, single)
         if node is None:
             continue
         new = {prefix + kind: markdown.normalized_hash(doc.body) for kind, doc in sorted(unit.docs.items())}

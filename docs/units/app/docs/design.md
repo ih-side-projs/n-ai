@@ -5,36 +5,39 @@ parent = "nai.app"
 level = "component"
 doc = "design"
 status = "unreviewed"
-hashes = { code = "sha256:413755bc24af79e840c6487cbc4390950e6cb772430c7095e3a8cc65556311d1", doc = "sha256:00c08f7718b87dbf26bc599ce7613e47234f24dc597c65826ce803399e6e2873" }
+hashes = { code = "sha256:5db79bedfa4adbaab0a6469126a0b28a876dab94dbffc533b73c5fb864401f6d", doc = "sha256:14a78ac3688b2f3d2de0f2b8cc1a8e5d4d5a643a77c6ce41b7f494dd37d9147d" }
 +++
 
 # Unit docs tooling: design
 
-Implemented as specified by `docs/design/unit-docs.md`; this doc records the code shape. `model.py` holds
-the constants, `Doc`/`Unit` dataclasses, prose caps and `DocsConfig.load`, which validates `nai-docs.toml`
-and turns requirement prefixes into a regex. `frontmatter.py` parses the `+++` block strictly (unknown
-keys, byte and list limits) and renders it in canonical key order. `tree.py` walks the docs root without
-following symlinks, parses each doc into `Finding`s rather than raising, checks ids, levels, parent
-directories and reachability, and builds the unit tree.
+As specified by `docs/design/unit-docs.md`; this records the code shape. `model.py` holds the constants,
+`Doc`/`Unit`, prose caps and `DocsConfig.load`. `frontmatter.py` parses `+++` strictly and renders canonical
+key order. `tree.py` walks the docs root without following symlinks, collects parse problems as `Finding`s,
+checks ids, levels, directories and reachability, and builds the tree; `load_files` does the same from
+in-memory markdown, so a commit needs no checkout.
 
-`markdown.py` validates and finds `nai-interface` blocks, computes prose and caps, parses requirements and
-decisions, finds links and derives the first-sentence summary and normalised hash. `pointers.py` parses and
-confines code pointers (no absolute paths, `..` or symlink escapes), resolves symbols through the language
-adapter and hashes the named code. `extract.py` regenerates blocks: `python-api`/`json-schema` only read
-files, while `cli`, `http-routes`, `job-kinds` and `sql-schema` import only callables inside the installed
-`nai` package; contract blocks are authored.
+`markdown.py` finds `nai-interface` blocks and parses caps, requirements, decisions, links, summaries and
+hashes. `pointers.py` confines code pointers and resolves symbols through the language adapter.
+`extract.py` regenerates blocks: `python-api`/`json-schema` read files, the other kinds import only `nai`
+callables, contracts are authored.
 
-`check.py` produces all findings; `ops.py` syncs blocks back to front (offsets stay valid), refuses `ack`
-while blocks are stale, and scaffolds units atomically. `pack.py` applies the loading rule and wraps repo
-text in escaped `NAI-DATA` delimiters and narrows used units' interfaces to what the unit imports.
-`index.py` renders `INDEX.md`, and `cli.py` dispatches the actions.
+`check.py` produces all findings; `ops.py` syncs blocks, guards `ack` and scaffolds; `pack.py` applies the
+loading rule (escaped `NAI-DATA` delimiters, narrowed neighbours); `index.py` renders `INDEX.md`; `cli.py`
+dispatches.
 
-`ingest.py` imports a repository: preflight (local path, clean tree), `check` with read-only extractors only,
-then nodes matched by frontmatter id (`nodes.doc_id`), unchanged units skipped by normalised hash; the
-project starts paused and gets its own directory, so the source repo is never written. `gitsafe.py` refuses
-repository config that names programs (fsmonitor, filters, includes, aliases, ...) and runs git through
-`nai.exec` with hooks and fsmonitor disabled; the import branch is created without a checkout.
+`ingest.py` imports a repository: preflight (local path, clean tree, read-only `check`), nodes matched by
+frontmatter id (`nodes.doc_id`), unchanged units skipped by normalised hash; the project starts paused and
+the source repo is never written. `gitsafe.py` refuses repository config that names programs, runs git
+through `nai.exec` with hooks and fsmonitor disabled, and reads a commit's markdown with `docs_at`
+(`ls-tree`/`show`).
 
-`emit.py` writes generated projects' docs under `specs/` (spec text as the functional body, contract as
-a `contract` block; integration nodes get none); a single-app root also backs `specs/app/`. `ingest.sync_project` feeds
-docs whose normalised hash changed back through the store's writers.
+`emit.py` writes generated projects' docs under `specs/` (spec text is the functional body, contract a
+`contract` block; integration nodes get none), and a single-app root also backs `specs/app/`.
+`ingest.sync_project` feeds docs whose hash changed back through the store's writers.
+
+`impact.py` compares each unit's doc hashes with `nodes.doc_hashes_json` and builds the section 10 report:
+changed units; the units STO-5 would stale (`Store.project_hash_preview`: the same recursion with the
+re-ingest's spec and contract, writing nothing); callers named by `uses`; change-rule violations; one task
+per unit with its requirements and pack size. Only `--request` calls a model: `docs_impact_request` (X10)
+gets `INDEX.md` and the request in `NAI-DATA` blocks and answers through `call_structured_json` (X1) with
+unit ids, a proposal only.

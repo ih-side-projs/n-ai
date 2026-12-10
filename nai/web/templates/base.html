@@ -24,6 +24,7 @@
         <a href="/projects/{{ project.id }}/metrics" {% if active_page == 'metrics' %}aria-current="page"{% endif %}>Metrics</a>
         <a href="/projects/{{ project.id }}/logs" {% if active_page == 'logs' %}aria-current="page"{% endif %}>Logs</a>
         <a href="/projects/{{ project.id }}/artifacts" {% if active_page == 'artifacts' %}aria-current="page"{% endif %}>Artifacts</a>
+        <a href="/projects/{{ project.id }}/impact" {% if active_page == 'impact' %}aria-current="page"{% endif %}>Impact</a>
       {% endif %}
     </nav>
     <span class="local-badge">LOCAL</span>
