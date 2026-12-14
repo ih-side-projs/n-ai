@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} · Change impact{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="/">Projects</a><span>/</span><a href="/projects/{{ project.id }}">{{ project.name }}</a><span>/</span>Impact</div>
+<div class="page-heading"><div><p class="eyebrow">IMPACT</p><h1>Change impact</h1><p class="muted">{{ project.name }}</p></div></div>
+
+{% if error %}
+<section class="panel"><p class="status status-failed" role="alert">{{ error }}</p></section>
+{% elif report %}
+<p class="muted">Base: {{ report.base }} · Target: {{ report.target }} · Docs: <code>{{ report.docs_root }}</code></p>
+
+<section class="panel">
+  <h2>Changed units</h2>
+  {% if report.changed %}
+  <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Level</th><th>Kinds</th><th>Interface</th><th>Status</th></tr></thead><tbody>
+  {% for change in report.changed %}<tr><td><code>{{ change.unit }}</code></td><td>{{ change.level }}</td><td>{{ change.kinds|join(', ') }}</td><td>{{ 'changed' if change.interface_changed else 'unchanged' }}</td><td>{% if change.is_new %}<span class="status status-success">new</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="muted">No changed units.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Affected units</h2>
+  {% if report.affected %}
+  <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Reason</th><th>Via</th></tr></thead><tbody>
+  {% for item in report.affected %}<tr><td><code>{{ item.unit }}</code></td><td>{{ item.reason }}</td><td>{{ item.via or '—' }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="muted">No affected units.</p>{% endif %}
+</section>
+
+{% if report.violations %}
+<section class="panel">
+  <h2>Change-rule violations</h2>
+  <ul>
+  {% for violation in report.violations %}<li><strong><code>{{ violation.unit }}</code></strong> <span class="status status-warning">{{ violation.kinds|join(', ') }}</span> — {{ violation.message }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Removed units</h2>
+  {% if report.removed %}
+  <ul>{% for unit in report.removed %}<li><code>{{ unit }}</code></li>{% endfor %}</ul>
+  {% else %}<p class="muted">No removed units.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Tasks</h2>
+  {% if report.tasks %}
+  <div class="table-wrap"><table><thead><tr><th>Unit</th><th>Reason</th><th>Requirements</th><th>Pack tokens</th><th>Interface</th><th>External link</th></tr></thead><tbody>
+  {% for task in report.tasks %}<tr><td><code>{{ task.unit }}</code></td><td>{{ task.reason }}</td><td>{{ task.requirements|length }}</td><td>{{ task.pack_tokens }}</td><td>{{ 'changing' if task.changing_interface else '—' }}</td><td>{% if task.external_link %}<span class="path-text">{{ task.external_link }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p><strong>Total pack tokens:</strong> {{ report.total_tokens }}</p>
+  {% else %}<p class="muted">No tasks.</p>{% endif %}
+</section>
+
+{% if report.proposal %}
+<section class="panel">
+  <h2>Proposal (not acted on)</h2>
+  <p class="muted">A request proposed these units; the owner decides whether to act.</p>
+  <ul>{% for unit in report.proposal %}<li><code>{{ unit }}</code></li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if report.notes %}
+<section class="panel">
+  <h2>Notes</h2>
+  <ul>{% for note in report.notes %}<li class="muted">{{ note }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if report.errors %}
+<section class="panel">
+  <h2>Errors</h2>
+  <ul>{% for item in report.errors %}<li class="status status-failed">{{ item }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<p class="tiny muted">Read-only: this page never changes the store or the docs.</p>
+{% endif %}
+{% endblock %}

@@ -2,6 +2,84 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "properties": {
+    "applications": {
+      "description": "One entry per application when the project spans several programs/devices",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "components": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "depends_on": {
+                  "items": {
+                    "pattern": "^[a-z][a-z0-9-]*$",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "name": {
+                  "pattern": "^[a-z][a-z0-9-]*$",
+                  "type": "string"
+                },
+                "objective": {
+                  "maxLength": 500,
+                  "minLength": 10,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "objective",
+                "depends_on"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "language": {
+            "enum": [
+              "c",
+              "cpp",
+              "go",
+              "python",
+              "rust",
+              "swift",
+              "typescript"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "objective": {
+            "maxLength": 500,
+            "minLength": 10,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "any",
+              "linux",
+              "macos"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "objective",
+          "components"
+        ],
+        "type": "object"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "type": "array"
+    },
     "components": {
       "items": {
         "additionalProperties": false,
@@ -31,7 +109,6 @@
         "type": "object"
       },
       "maxItems": 10,
-      "minItems": 1,
       "type": "array"
     },
     "external_inputs": {

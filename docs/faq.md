@@ -64,10 +64,12 @@ Run `nai-bench` before and after, with the same profile and quantization, and
 compare first-pass success, retries and duration. Reports include the git commit
 so results are reproducible. See [Evaluation](subsystems/evaluation.md).
 
-## Is the v1 `devswarm` command still supported?
+## Is the v1 single-spec build still supported?
 
-Yes. `python devswarm.py SPEC.md ...` and `python -m nai SPEC.md ...` both work
-and share the same code. The S1–S6 scenarios test both entry points.
+Yes. `nai SPEC.md -w DIR` (or `python -m nai SPEC.md ...`) runs the original
+orchestrator/coder flow, and `nai service exec` submits it to the service. The
+S1–S6 scenarios cover it. The old `devswarm.py` wrapper has been removed; use
+`nai` or `python -m nai` instead.
 
 ## Where do I report a security issue?
 

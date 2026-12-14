@@ -9,7 +9,7 @@ contract stubs, frozen tests, verification, integration and a failure ladder.
 |--------|----------------|
 | `context_pack.py` | Assemble deterministic, bounded context for a job |
 | `stubs.py` | Generate contract stubs from the interface contract |
-| `jobs.py` | Build job handlers (author tests, implement, verify, integrate, diagnose) |
+| `jobs/` | Build job handlers, one module per job (`contract_stub`, `author_tests`, `implement`, `verify`, `integrate`, `review` for diagnose/review), plus `_common` helpers, `remote` routing and `coder`; `nai.build.jobs` re-exports them all |
 | `tenv.py` | Target environment (TENV-1..7), lint gate, API notes, stale API detection |
 | `traceability.py` | Requirement → frozen test traceability |
 | `escalation.py` | Escalation packets, redaction, change requests |

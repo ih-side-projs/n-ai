@@ -7,14 +7,54 @@ code is written. It registers job handlers as scheduler plugins.
 
 | # | Job | Purpose |
 |---|-----|---------|
-| 1 | `decompose` | Component map (children, shared entities, external I/O) |
+| -1 | `intake` | Product-manager questions and refined brief before design (WEB-1) |
+| 1 | `decompose` | Application/component map (children, shared entities, external I/O) |
 | 2 | `select_map` | Optional candidate selection/merge (D2: 3 at root, 1 elsewhere) |
-| 3 | `interfaces` | Contract: entities, components, scenarios |
+| 3 | `interfaces` | Contract: entities, components, scenarios (per application) |
 | 4 | `check_interfaces` | Walk scenarios; find missing providers/calls/entities |
-| 5 | `component_spec` | Per-child spec markdown, requirements, edge cases, example |
+| 5 | `component_spec` | Functional application spec, then per-component spec |
 | 6 | `lint` | Mechanical validation (SPEC-4) |
 | 7–11 | reconcile / recursion | Sibling reconciliation and recursion to X9 `max_depth` |
 | 0 | `clarify` | Optional clarification questions |
+
+The decomposed component map is also stored in project settings so that the
+later interfaces contract can replace the root contract without losing the
+component names needed by `component_spec`.
+
+## Applications
+
+A project is a **project spec** (the root node). It contains one or more
+**application specs** — nodes of kind `application` that each own a language, a
+platform and a workspace:
+
+| Project shape | Tree | Language |
+|---------------|------|----------|
+| one program | root → components (the root is also the application spec) | `project.settings.language`, or the model's choice recorded on the contract |
+| several programs | root → `application` nodes → components | each application's `settings.language`, falling back to the project's |
+
+`decompose` decides the shape from the brief: it returns `components` for a single
+application, or `applications[]` (each with `components`, `language`, `platform`)
+when the project spans several programs or devices. Components of an application
+wait for that application's `interfaces` contract, so every application gets its
+own component map and its own contract before its components are specified.
+
+Application and project specs are **purely functional**: they describe what the
+program does and exactly what data enters and leaves it (producer, consumer,
+shape, meaning), never a language, framework, file layout or function signature.
+Only component specs name the language and its interfaces.
+
+Language resolution for a node (`nai.langs.selection`): the node's own
+`settings.language` → the nearest `application` ancestor → the project's
+`settings.language` → the contract's `language` (a registered id). If none is set,
+the build fails with an actionable "choose a language in the dashboard" error
+instead of guessing. With `settings.language = ""` (the dashboard's *Let the model
+decide*), the model's contract choice is persisted to the application (or the
+project, for a single application).
+
+Intake answers are persisted synchronously by the dashboard, so the page shows
+"Questions and answers" immediately after submitting; if the model fails while
+reading them, `intake_waiting` is restored and the form (with the saved answers
+pre-filled) comes back.
 
 ## Structured outputs (X1)
 

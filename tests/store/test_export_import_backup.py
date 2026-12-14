@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from nai import manifest
 from nai.store import ExportImportError, Store
 
 
@@ -12,7 +13,7 @@ def _build_exportable_project(store, tmp_path):
         "Export Me", "Brief", workspace_path=tmp_path / "source-workspace",
         settings={"model_profile": "local", "test_commands": ["pytest -q"]},
     )
-    root = store.create_node(project, "export-me", "system", spec_text="# Export Me")
+    root = store.create_node(project, "export-me", "project", spec_text="# Export Me")
     child = store.create_node(project, "worker", "component", parent_id=root, spec_text="worker")
     store.replace_requirements(child, [{"id": "R1", "text": "Works", "testable": True}])
     store.upsert_test_record(child, "tests/test_worker.py", ["R1"], "frozen123", last_result="pass", last_run_at="2026-01-01T00:00:00Z")
@@ -72,6 +73,49 @@ def test_import_rejects_unsupported_bundle(tmp_path, store):
     (bad / "manifest.json").write_text(json.dumps({"format": "other", "format_version": 1}))
     with pytest.raises(ExportImportError, match="unsupported"):
         store.import_project(bad)
+
+
+@pytest.mark.parametrize("archive", [True, False])
+def test_import_reconstructs_project_tree(tmp_path, archive):
+    """Answer 3: import rebuilds the unit docs under specs/ (from the restored nodes), src/ and the manifest."""
+    source_db = tmp_path / "source.sqlite3"
+    bundle = tmp_path / ("bundle.zip" if archive else "bundle")
+    with Store(source_db) as source:
+        project = source.create_project("Tree Me", "Brief", output_root=tmp_path / "out")
+        root = source.create_node(
+            project, "tree-me", "project", spec_text="# Tree root\n",
+            contract={"interfaces": [{"name": "tree"}]},
+        )
+        child = source.create_node(
+            project, "worker", "component", parent_id=root,
+            spec_text="# Worker\n", contract={"interfaces": []},
+        )
+        workspace = Path(source.get_project(project)["workspace_path"])
+        source_file = workspace / "src" / "worker.py"
+        source_file.parent.mkdir(parents=True, exist_ok=True)
+        source_file.write_text("VALUE = 1\n", encoding="utf-8")
+        manifest.record(workspace, "src/worker.py", node_id=child, stage="implement")
+        source.export_project(project, bundle)
+
+    with Store(tmp_path / "target.sqlite3") as target:
+        imported = target.import_project(bundle, workspace_path=tmp_path / "imported")
+        project = target.get_project(imported)
+        workspace = Path(project["workspace_path"])
+        root_functional = (workspace / "specs" / "functional.md").read_text(encoding="utf-8")
+        # A single-application project: specs/ is the project unit (name + brief); the root's spec
+        # and contract are the application unit under specs/app/.
+        assert root_functional.endswith("\n# Tree Me\n\nBrief\n")
+        assert (workspace / "specs" / "app" / "functional.md").read_text(
+            encoding="utf-8").endswith("\n# Tree root\n")
+        assert (workspace / "specs" / "app" / "worker" / "functional.md").read_text(
+            encoding="utf-8").endswith("\n# Worker\n")
+        assert '"interfaces"' in (workspace / "specs" / "app" / "interface.md").read_text(encoding="utf-8")
+        assert not (workspace / "SPEC.md").exists() and not (workspace / "contract.json").exists()
+        assert (workspace / "src" / "worker.py").read_text(encoding="utf-8") == "VALUE = 1\n"
+        files = manifest.read(workspace)
+        assert "src/worker.py" in files          # unit docs are canonical, not manifest-tracked
+        assert files["src/worker.py"]["stage"] == "implement"
+        assert all(item["sha256"] for item in files.values())
 
 
 def test_daily_backup_and_retention(tmp_path):

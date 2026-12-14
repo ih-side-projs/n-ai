@@ -1,4 +1,4 @@
-"""SS-SCHED: scheduler and runner (WP3). Entry points: `nai run`, Runner, HandlerRegistry, JobResult, RunContext."""
+"""SS-SCHED: scheduler and runner. Entry points: `nai run`, Runner, HandlerRegistry, JobResult, RunContext."""
 from .config import SchedConfig
 from .health import RunnerAlreadyRunning, read_health
 from .registry import BudgetExceeded, HandlerRegistry, JobCancelled, JobResult, SchedError

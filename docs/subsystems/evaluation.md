@@ -17,12 +17,15 @@ safe unit sizes (X9 / EVAL-4).
 
 | Id | Archetype | Size |
 |----|-----------|------|
-| `devswarm_self_hosting` | cli | large |
 | `simple_library` | library | small |
 | `cli_tool` | cli | medium |
 | `web_api` | web_service | medium |
 | `data_pipeline` | data_pipeline | medium |
 | `ai_feature` | ai_feature | large |
+
+A self-hosting benchmark (N-AI building N-AI from its own unit docs) is a future
+idea, once those docs exist; the old `devswarm_self_hosting` benchmark used the
+retired v1 devswarm spec and has been removed.
 
 Custom suites are directories of Markdown files:
 

@@ -1,7 +1,7 @@
-"""The scheduler against the Store interface in WP2's INTERFACES.md.
+"""The scheduler against the Store interface.
 
 Every test runs against FakeStore. When the real package is importable (`nai.store`), the same tests also run against it:
-that is the check that FakeStore really matches WP2. They use only methods listed in INTERFACES.md, and inline execution
+that is the check that FakeStore really matches the real Store. They use only the Store's public methods, and inline execution
 only (a Store connection is not shared between threads here).
 """
 import importlib.util
@@ -10,13 +10,12 @@ import pytest
 from fake_store import FakeStore
 from sched_helpers import chat_handler, make_node, make_runner, noop
 
-from nai.sched import JobResult
 from nai.testing.stub_server import StubServer, reply
 
 HAVE_REAL = importlib.util.find_spec("nai.store") is not None
 
 
-@pytest.fixture(params=["fake", pytest.param("real", marks=pytest.mark.skipif(not HAVE_REAL, reason="nai.store (WP2) is not installed in this environment"))])
+@pytest.fixture(params=["fake", pytest.param("real", marks=pytest.mark.skipif(not HAVE_REAL, reason="nai.store is not installed in this environment"))])
 def st(request, tmp_path):
     if request.param == "fake":
         yield FakeStore()

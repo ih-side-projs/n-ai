@@ -1,6 +1,6 @@
-"""nai.spec — SS-SPEC: Local Spec Pipeline (WP4).
+"""nai.spec — SS-SPEC: Local Spec Pipeline.
 
-This package implements the spec pipeline stages (Section 9) as WP3 scheduler plugins:
+This package implements the spec pipeline stages as scheduler (SS-SCHED) plugins:
 - decompose: component map generation (reasoner)
 - select_map: candidate selection & review (reasoner) - optional
 - interfaces: contract generation (reasoner)

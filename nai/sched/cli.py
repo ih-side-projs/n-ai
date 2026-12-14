@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None, *, store_factory=None, llm_factory=None,
             try:
                 from nai.store import Store
             except ImportError:
-                print("error: the SS-STORE package (nai.store, work package WP2) is not installed", file=sys.stderr)
+                print("error: the SS-STORE package (nai.store) is not installed", file=sys.stderr)
                 return 2
             db.parent.mkdir(parents=True, exist_ok=True)
             kw = {"backup_dir": a.backup_dir, "backup_keep": a.backup_keep} if a.backup_dir else {}

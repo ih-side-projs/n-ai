@@ -1,7 +1,7 @@
 # SS-CORE
 
-The reusable base of nai: a refactor of the original `devswarm` program into
-modules, plus the CORE-1..8 extensions.
+The reusable base of nai: the LLM client, workspace, verification gate, git
+checkpoints and the v1 single-spec build flow, plus the CORE-1..8 extensions.
 
 ## Modules
 
@@ -54,7 +54,7 @@ The policy guards file tools only — shell commands can still write anywhere, s
 ## Verification gate
 
 A node's pass is recorded against its test command and the workspace fingerprint.
-Changing any file invalidates the gate (conservative). `python devswarm.py SPEC.md`
-still runs the whole v1 flow unchanged.
+Changing any file invalidates the gate (conservative). `nai SPEC.md -w DIR`
+runs the whole v1 flow.
 
-Tests: `tests/core/` (201+ tests, including S1–S6 scenarios through both entry points).
+Tests: `tests/core/` (201+ tests, including the S1–S6 scenarios through `python -m nai`).
